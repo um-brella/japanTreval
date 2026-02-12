@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>日本旅行地图 2026.4.6 - 4.13</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", sans-serif;
+            background: #f5f5f5;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 1001;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 1.3em;
+            margin-bottom: 3px;
+        }
+
+        .header p {
+            font-size: 0.85em;
+            opacity: 0.9;
+        }
+
+        .container {
+            display: flex;
+            height: calc(100vh - 80px);
+        }
+
+        #map {
+            flex: 1;
+            height: 100%;
+            width: 100%;
+        }
+
+        .sidebar {
+            width: 380px;
+            background: white;
+            overflow-y: auto;
+            box-shadow: -2px 0 10px rgba(0,0,0,0.1);
+        }
+
+        .itinerary-item {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .itinerary-item:hover {
+            background: #f8f9fa;
+        }
+
+        .itinerary-item.active {
+            background: #e7f3ff;
+            border-left: 4px solid #667eea;
+        }
+
+        .day-number {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+
+        .date {
+            color: #888;
+            font-size: 0.85em;
+            margin-bottom: 4px;
+        }
+
+        .title {
+            font-size: 1em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .location-list {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .location-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .activities {
+            list-style: none;
+            padding-left: 0;
+            font-size: 0.85em;
+        }
+
+        .activity {
+            padding: 3px 0;
+            color: #777;
+        }
+
+        .hotel {
+            background: #f8f9fa;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.85em;
+            margin-top: 6px;
+            color: #555;
+        }
+
+        .meal {
+            display: inline-block;
+            background: #fff3cd;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            margin: 2px 2px 2px 0;
+        }
+
+        .legend {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin: 8px;
+        }
+
+        .legend-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+            color: #333;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 4px 0;
+            font-size: 0.8em;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 3px;
+            border-radius: 2px;
+        }
+
+        .route-info {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 8px;
+            font-size: 0.85em;
+        }
+
+        .route-info h3 {
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .route-stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 8px;
+            font-size: 0.9em;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                flex-direction: column-reverse;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: 45%;
+            }
+
+            #map {
+                height: 55%;
+            }
+
+            .header h1 {
+                font-size: 1.1em;
+            }
+
+            .header p {
+                font-size: 0.75em;
+            }
+        }
+
+        .custom-popup {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            min-width: 200px;
+        }
+
+        .popup-title {
+            font-weight: bold;
+            font-size: 1em;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .popup-day {
+            color: #667eea;
+            font-weight: 500;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+
+        .popup-desc {
+            color: #666;
+            font-size: 0.85em;
+            line-height: 1.4;
+        }
+
+        .popup-coords {
+            color: #999;
+            font-size: 0.75em;
+            margin-top: 5px;
+        }
+
+        .route-animating {
+            stroke-dasharray: 10, 10;
+            animation: dash 1s linear infinite;
+        }
+
+        @keyframes dash {
+            to {
+                stroke-dashoffset: -20;
+            }
+        }
+
+        .custom-marker {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .marker-inner {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+            border: 3px solid white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .marker-hotel {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #ff6b6b;
+            border: 2px solid white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .detail-panel {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: 20px 20px 0 0;
+            padding: 20px;
+            box-shadow: 0 -2px 20px rgba(0,0,0,0.1);
+            z-index: 1000;
+            display: none;
+            max-height: 50vh;
+            overflow-y: auto;
+        }
+
+        .detail-panel.show {
+            display: block;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+            }
+            to {
+                transform: translateY(0);
+            }
+        }
+
+        .detail-close {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .detail-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding-right: 30px;
+        }
+
+        .detail-info {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .detail-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            background: #f0f0f0;
+        }
+
+        .detail-image-placeholder {
+            width: 100%;
+            height: 200px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 48px;
+        }
+
+        .detail-images-container {
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .detail-images-scroll {
+            display: flex;
+            overflow-x: auto;
+            gap: 10px;
+            padding-bottom: 10px;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .detail-images-scroll::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        .detail-images-scroll::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 2px;
+        }
+
+        .detail-image-item {
+            flex: 0 0 280px;
+            height: 200px;
+            border-radius: 12px;
+            overflow: hidden;
+            scroll-snap-align: start;
+            position: relative;
+        }
+
+        .detail-image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .detail-image-item-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-size: 48px;
+        }
+
+        .image-counter {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🗾 日本旅行路线图 2026.4.6 - 4.13</h1>
+        <p>点击行程查看路线 | 点击标记查看详情</p>
+    </div>
+
+    <div class="container">
+        <div id="map"></div>
+
+        <div class="sidebar">
+            <div class="legend">
+                <div class="legend-title">📍 路线图例</div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff6b6b;"></div>
+                    <span>Day 1-2: 东京</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #48dbfb;"></div>
+                    <span>Day 3: 山中湖</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff9ff3;"></div>
+                    <span>Day 4: 山中湖→三岛→修善寺→堂岛</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #54a0ff;"></div>
+                    <span>Day 5: 堂岛→下田</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #5f27cd;"></div>
+                    <span>Day 6: 下田→石廊崎→伊东</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #00d2d3;"></div>
+                    <span>Day 7-8: 伊东→横滨→羽田</span>
+                </div>
+                <div class="legend-item" style="margin-top: 10px; border-top: 1px solid #eee; padding-top: 8px;">
+                    <span style="font-size: 1.2em;">🏨 = 酒店/住宿</span>
+                </div>
+            </div>
+
+            <div class="route-info">
+                <h3>📊 行程统计</h3>
+                <div class="route-stats">
+                    <div class="stat">
+                        <div class="stat-value">8</div>
+                        <div>天数</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">6</div>
+                        <div>地区</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">25+</div>
+                        <div>景点</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="itinerary-list"></div>
+        </div>
+    </div>
+
+    <div class="detail-panel" id="detailPanel">
+        <span class="detail-close" onclick="closeDetail()">&times;</span>
+        <div class="detail-title" id="detailTitle"></div>
+        <div class="detail-info" id="detailInfo"></div>
+    </div>
+
+    <script>
+        const map = L.map('map', {
+            zoomControl: false
+        }).setView([35.2, 138.9], 8);
+
+        L.control.zoom({
+            position: 'bottomright'
+        }).addTo(map);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap',
+            maxZoom: 19
+        }).addTo(map);
+
+        const itineraryData = [
+            {
+                day: 1,
+                date: "4月6日 周一",
+                title: "抵达东京",
+                location: "东京都",
+                color: "#ff6b6b",
+                time: "19:00-20:30",
+                coordinates: [
+                    {
+                        lat: 35.54792948281635,
+                        lng: 139.76770186976876,
+                        name: "羽田机场T3航站楼",
+                        time: "19:00 抵达",
+                        desc: "东京国际机场主要航站楼，19:00抵达。T3航站楼位于大田区，是国际航班主要出发和到达点",
+                        address: "东京都大田区羽田空港3丁目3-2",
+                        type: "airport",
+                        images: [
+                            "https://svcstrg.cld.navitime.jp/imgfile/02301_1404578_01.jpg",
+                            "https://article-image.travel.navitime.jp/img/NTJnews0032-en/news0032(1).jpg"
+                        ]
+                    },
+                    {
+                        lat: 35.68907957859363,
+                        lng: 139.70883188146846,
+                        name: "APA酒店（新宿御苑前）",
+                        time: "22:00 入住",
+                        desc: "从羽田乘坐利木津巴士约35分钟直达酒店。位于新宿御苑附近，交通便利",
+                        address: "东京都新宿区新宿1-18-1",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/p/AF1QipO8BnnR8Row643c7EamErOR4tkzPrPtMgkY1pYD=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipO_Kf1-ZUnmUaBT5FjCqgEMBNW0H6om-Kp1uO2V=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPcIkx4E8vHHe1if5BLU7OpO0RrwZU2nOAh4On2=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipNlD2gv037k58OyAAnZv1edk98ateerPMQNyyxT=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqLoH1Si-Ccb-P6DSlnbwHlsC5gVyQ46C_0JmWHO-9_IzEuFCR8bx7ITJWRipTGZLvmTNWGp6cNoOysw_XNhfJWSNdPQpuN4N60-EFAx5h1xEkW5avKC9y2Qg8M4IFW55rDch4Xbg=s1360-w1360-h1020-rw"
+                        ]
+                    }
+                ],
+                activities: ["19:00 抵达羽田机场", "乘坐利木津巴士前往新宿", "入住新宿御苑前APA酒店"],
+                hotel: "🏨 新宿御苑前APA酒店",
+                hotelAddress: "东京都新宿区新宿1-18-1",
+                transport: "利木津巴士 (约35分钟)"
+            },
+            {
+                day: 2,
+                date: "4月7日 周二",
+                title: "浅草寺·新宿御苑·涩谷",
+                location: "东京都",
+                color: "#ff6b6b",
+                time: "07:00-21:00",
+                coordinates: [
+                    {
+                        lat: 35.68907957859363,
+                        lng: 139.70883188146846,
+                        name: "APA酒店（新宿御苑前）",
+                        time: "07:00 起床",
+                        desc: "早上从酒店出发，位于新宿御苑附近，步行约5分钟",
+                        address: "东京都新宿区新宿1-18-1",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/p/AF1QipO8BnnR8Row643c7EamErOR4tkzPrPtMgkY1pYD=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipO_Kf1-ZUnmUaBT5FjCqgEMBNW0H6om-Kp1uO2V=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPcIkx4E8vHHe1if5BLU7OpO0RrwZU2nOAh4On2=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipNlD2gv037k58OyAAnZv1edk98ateerPMQNyyxT=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqLoH1Si-Ccb-P6DSlnbwHlsC5gVyQ46C_0JmWHO-9_IzEuFCR8bx7ITJWRipTGZLvmTNWGp6cNoOysw_XNhfJWSNdPQpuN4N60-EFAx5h1xEkW5avKC9y2Qg8M4IFW55rDch4Xbg=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.714966560882814,
+                        lng: 139.79666176771713,
+                        name: "浅草寺（雷门）",
+                        time: "09:00-12:00",
+                        desc: "东京都最古老的寺庙，始建于公元628年，山号金龙山。供奉圣观音，雷门大灯笼是浅草象征。地址：东京都台东区浅草2-3-1，〒111-0032",
+                        address: "东京都台东区浅草2-3-1",
+                        type: "temple",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepoS3fU1bNM7t30q2dnUSfZ_VO2Sxu_6TKyLN17SLs_iNPqUsVH2ZDgaZCX6Ul9UVwB3KgWEq-ZYB7Ye3TYL7FmqOPmyYkMr_luG9zzmjjs9U_OSzobRPE9Q8OF8qkOVNLVn1qG6dRzccBq=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweo4trDFqIqtA0eHz-iAYtUJKFNM1oC9WKeRI0PQ-Pp7jJgpmAl42fkCeWJyEQlhQjphPDy0HC_XM9P4cr_w_beS2IenYnjhHajzAHjMAe_5zVAY3Z_SHjAa3U9kZ6BdoV8bsQGqtb4ZluWG=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqzLFoDk7p82Ur43YWukNDXxqdGBT8LlNydKtWF6j4TFJcbs1W3lka4eMd4aAMiLT0UtuBKMql49sa1krxu4G-Jf5Yp2MOSo1JYRfuT3bsPHhRkmAPBswalNEoSRadUEw47D_SK=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepyU5K0wUvo9FyFfk5Eat-nF3Vm0MvYSsYAqPI-MuxSugDOKmnSRcb88adu_5SaZq1E56dbLgtwDYI6CVDxG2JSWbvfeyLxgmBXRAPbh-g2c8giRqgU3Wc_hfx1SjVdaZM6rDVY=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.71334628443152,
+                        lng: 139.79694071745644,
+                        name: "今半別館",
+                        time: "12:00 午餐",
+                        desc: "1921年（大正10年）创立，历史悠久,主打高品质的黑毛和牛寿喜烧，肉质极佳。午餐地点",
+                        address: "东京都台东区浅草2-2-15",
+                        type: "restaurant",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepmOd8XDDIVMHkEILSCZ6aBpSey5SJUyf_FeY0JShgF90Bm3GF5Wn_FRBynpwC23yCHEAIloBNQ-Mg_ysaVyl981grZOFzJXlGw3mMM5FaUJtrKQWW-wsSJt_o7zUtR65QSVNZQ=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqkHGo-8LoZuDLyvpSrbM0t94TBZbamu1g_cEAq3QauKCX17_G32vxOauKXqy9VpnfwzwnwlrWLs2ooZUoMTYfi5YDI6X3xBtizJxosXt2nMOw7tZtVDLVtiVnlsOvfyYsitf24uOw5FbYl=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweplRasAkktjiZ4b6cUDOb0KeAukqQu7EM59BNmbVFq9UpcbpMRJq5XOLt51vk-J5Y0V2AtpI1XCVzycrNmFNKqrpnrEnOA0uHN2_mMnLrRUDOq3I_dW49A6Q4KBfMYquAaOXo5t3GSfku1Y=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerxVu1U2rNbvbK1L-NSY0cYOgEiZeHyhxCS75KSH-JwwdUuFwGOnh7yjCUR-9fgolKWrYicwzXnmxhzx2pDvWhVrcPPQMcm1FkEVlYD9bKvNuw-yp__seZku2OucjsxJuROavA__Lzo1933=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.685376701823344,
+                        lng: 139.70999805263224,
+                        name: "新宿御苑",
+                        time: "14:30-16:30",
+                        desc: "东京最著名的赏樱名所，前身为江户时代加贺藩的庭园。樱花季最佳观赏地",
+                        address: "东京都新宿区内藤町11",
+                        type: "park",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwep7YQMxXoTdNq4mbI7XlYM4vERLXKHF8Pid7SQuRkuAavVuxgHtwtGqNP9C15dVp4zaIl1CJgZxYPD6IEGrYt1FLvhL8zrmPHRJvvYlI_dDhENTlHBUWzkvzEeLRMjWNS-XHuQh=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepBXImfZMcRhC_qSOccTriTzKl2wi586jnzSzAqq2Z_8R9O4AO8i6vULQlAF9XqW7Aueu81ie-VBGn1e_Bz4U3FbcTIDuf_DLzwODsInfLOjKwIa3CST-tR7o0OgNmsUJA-n7yy=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwer7F8v1_dWuvTSv4eq1dxkZCUlL5fYWTLI9HtOobb9EbC3XVm7OTJbYSrPlx0-Cmv7UopXae47VRxno8iqd3b7vcc0Dc7LA9wzAFHHfrqsq5eT8a4M4B0zziywaCzdjEFVcZXK69w=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerxBodB2OlI9KuETJjYuaB_ghuq2e7A_fOyE5OUGcdKIYDc_575bYzzJRZpePUMTTqQ0XxcDNmPO9OPOURy3l3wCj3ftMhumb21uUCpH3NITRXuTibgv1pbPW3b4shP9d20Ban0-g=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.65887236839791,
+                        lng: 139.7019418814673,
+                        name: "SHIBUYA SKY 展望台",
+                        time: "17:30-19:00",
+                        desc: "涩谷Scramble Square大厦45-46层顶层展望台。229米高，360度全景俯瞰东京，晴日可看富士山。地址：涩谷区道玄坂2-24-12",
+                        address: "东京都涩谷区道玄坂2-24-12",
+                        type: "observatory",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweo7hOdYFmn6UptuW07bTFFYOi3hpNmllFL9WqF1mYMjKIg_FLJ8OI2dz-1ugEfxWmbs08s82eiekfpEXRSnljUqoQpSLHyRRoZ4E7aNiBtidP0w27J5vfRCJfGmwM7pTOGQnh4X=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoUeI9AKGO9wLaETc1WsvKuGgOKrhckPvetsBxY4_XM6J2FrdMWTWdzxOejCPAEulYHI51i7wTcEpS3doBgr-tLpAszBAPS7PJeL7mjiwjvyT1SPEUwI0Ys_ldd2nrQ-X5vNMO0=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPXLJMz69A2I_sbd_-gr60E4ys3hkV0m5MQrFe-=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipNQp5s6_h3Iv8bFs85rlQCYEfICrT8pXBt1ITlk=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipM1yao4yA5_tEs3Q__B-_FdDUK_aNiVBvVf_UoS=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepoB1JY60Ref-wwRwbH9NBq6JP6gTlEs5EqkccOgwSuvsw53c2GCWXdFgoHcLsat_0o9rBRou-gsRGIKLGYfE6uAXtJO6dd7KwYD6xKjMMVEdrDVHxkMhjMoHR0r0gHl19Ik7cRI9S42t53=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.65963888078069,
+                        lng: 139.70054886797578,
+                        name: "涩谷全向十字路口",
+                        time: "19:00-19:30",
+                        desc: "世界上最繁忙的十字路口，每次绿灯亮起约有3000人同时穿越。涩谷站前标志性景点",
+                        address: "东京都涩谷区道玄坂",
+                        type: "landmark",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerUJowifD0MTKlu31ZqOcE79GUHvYMpOoBx6csq-TTnU2EObDoJLQQ4AYICbYNeIQejBWRqDV8ZmbE4kPQvGkYcRxyvGm6UfaeBbVP7qSeot2RH7znIS1jEkzyeOudFIVNWjaw0bg=s1360-w1360-h1020-rw",
+                            "https://static.gltjp.com/glt/data/directory/12000/11036/20200609_085525_e2c2a6c7_w640.webp",
+                            "https://static.gltjp.com/glt/data/directory/12000/11036/20200609_085455_8434b07e_w640.webp",
+                            "https://static.gltjp.com/glt/data/directory/12000/11036/20200609_085641_570ad4b2_w1920.webp"
+                        ]
+                    },
+                    {
+                        lat: 35.697247606836164,
+                        lng: 139.70040846797716,
+                        name: "牛恋 烤肉 新宿店",
+                        time: "20:00 晚餐",
+                        desc: "和牛烤肉名店，使用精选黑毛和牛。晚餐地点，位于歌舞伎町",
+                        address: "东京都新宿区歌舞伎町1-18-1",
+                        type: "restaurant",
+                        images: [
+                            "https://lh3.googleusercontent.com/p/AF1QipM7LBMbak0sii7LfJnuruseGtLc3WLuGuRL5f6F=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqIw5CsSeT2vxZfaxUtq42kGzaSsNBTabN0PeGcymmLd1m2k5vR470MsEmEjzMjxsk81OaQJ6B3G9OMZrOPRrhgKPXJ3e3HvHAzA1aDyfEaM1xAtvAxlqb7Y3DWao79Ap99r2xi4FbxUJZE=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPHXeM6LPHoNmovkwtYa7qmxQXayiKiwGqgzdTd=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPC8UetEr3OQXWh-LCfpZsnYPccIR3t1uBjl_Zo=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.68907957859363,
+                        lng: 139.70883188146846,
+                        name: "APA酒店（新宿御苑前）",
+                        time: "21:30 返回",
+                        desc: "晚上返回酒店休息",
+                        address: "东京都新宿区新宿1-18-1",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/p/AF1QipO8BnnR8Row643c7EamErOR4tkzPrPtMgkY1pYD=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipO_Kf1-ZUnmUaBT5FjCqgEMBNW0H6om-Kp1uO2V=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPcIkx4E8vHHe1if5BLU7OpO0RrwZU2nOAh4On2=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipNlD2gv037k58OyAAnZv1edk98ateerPMQNyyxT=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqLoH1Si-Ccb-P6DSlnbwHlsC5gVyQ46C_0JmWHO-9_IzEuFCR8bx7ITJWRipTGZLvmTNWGp6cNoOysw_XNhfJWSNdPQpuN4N60-EFAx5h1xEkW5avKC9y2Qg8M4IFW55rDch4Xbg=s1360-w1360-h1020-rw"
+                        ]
+                    }
+                ],
+                activities: [
+                    "浅草寺参观、和服体验",
+                    "午餐: 浅草今半 (寿喜烧)",
+                    "新宿御苑赏樱花",
+                    "涩谷SKY展望台",
+                    "涩谷十字路口",
+                    "晚餐: 牛恋 (新宿)"
+                ],
+                hotel: "🏨 新宿御苑前APA酒店",
+                hotelAddress: "东京都新宿区新宿1-18-1",
+                transport: "地铁 + 步行"
+            },
+            {
+                day: 3,
+                date: "4月8日 周三",
+                title: "前往山中湖·富士山全景",
+                location: "山梨县山中湖",
+                color: "#48dbfb",
+                time: "08:30-20:00",
+                coordinates: [
+                    {
+                        lat: 35.68907957859363,
+                        lng: 139.70883188146846,
+                        name: "APA酒店（新宿御苑前）",
+                        time: "08:30 出发",
+                        desc: "早上从东京酒店出发，最晚10:00退房",
+                        address: "东京都新宿区新宿1-18-1",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/p/AF1QipO8BnnR8Row643c7EamErOR4tkzPrPtMgkY1pYD=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipO_Kf1-ZUnmUaBT5FjCqgEMBNW0H6om-Kp1uO2V=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPcIkx4E8vHHe1if5BLU7OpO0RrwZU2nOAh4On2=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipNlD2gv037k58OyAAnZv1edk98ateerPMQNyyxT=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqLoH1Si-Ccb-P6DSlnbwHlsC5gVyQ46C_0JmWHO-9_IzEuFCR8bx7ITJWRipTGZLvmTNWGp6cNoOysw_XNhfJWSNdPQpuN4N60-EFAx5h1xEkW5avKC9y2Qg8M4IFW55rDch4Xbg=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.68872690737016,
+                        lng: 139.70079574099373,
+                        name: "新宿巴士总站",
+                        time: "08:55 发车",
+                        desc: "从酒店步行至新宿巴士总站，乘坐高速巴士前往山中湖",
+                        address: "东京都新宿区西新宿1-1-1",
+                        type: "station",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweo9LcukZ-kknYa1wsOLCRyNu32OUApbHS4fdIH_SDAElpSoKkSdwVOOaLIof0uQ78z4uXbtrxhGA6J5KrRCK-62aMG8rrhCOWVFEskghrjl4F5wgOYMtg_1hHwzE5EuR1e5L93JaQ=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerE-MaqBAzZWOIH810k5ln7ERgTdZPSV5pihQVIi2LFGbdQf5SzK_Z_EWdSi7TVdUfP8eyG-2GbeoEGJ3wdG8eptYpnRTSOxafe9inMRnl8Hxjag2GQshQCrlEDoKl4Jfc76NnT=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoBWIuojJJc4H-UAEWBC0ZO4u5r3U1uL8UauKO5sAAn3kxGYFhQh6yB2VMtmu4TA6IclKDp3yohC3nihrbLbXdk--q-S7vIerKlSfR_rXCHM1QtPh2u2g5TP6xkB5phA4zcY2sJ=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwer3IBZOZNGa579VEFpMu-s2nfYLQIPu9nBcEEOvk6ezWtj-urJxwXRTkLf6rJES5UNdxZGnQDqzuFY6fGNdfUzIwS6R8n7hONZD_9fZE6cqqrhUqNGDt77G6bc7iDSWVJ52lInR0w=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerSgCTou6DsCL9MfcOAgF3JK41g8j36JtU4abbwv_UF2ME0RB57z-WUo8Q8czztnFGoeRg3sp9kNvl2P1S8WXZFnt1kHasKyq91yLxSvj9O-YzKgOg_WQxmo8Rs_UJ47u0sppgV=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.42630875722141,
+                        lng: 138.90357027867725,
+                        name: "富士急行线 山中湖平野站",
+                        time: "11:19 抵达",
+                        desc: "乘坐高速巴士抵达山中湖平野站。可换乘富士山麓電车",
+                        address: "山梨县南都留郡山中湖村平野",
+                        type: "station",
+                        images: [
+                            "https://www.fujikyu-travel.co.jp/free2/img/yamanakako/7.jpg",
+                            "https://www.fujisan-net.jp/wp_fujinet/wp-content/uploads/2023/01/p_00000000-e1673502990731.jpg"
+                        ]
+                    },
+                    {
+                        lat: 35.427794476317544,
+                        lng: 138.900749981432,
+                        name: "沃扬瑞索特富士山中湖月光庄",
+                        time: "11:40 放行李",
+                        desc: "下午4点正式入住，先放行李寄存",
+                        address: "山梨县南都留郡山中湖村平野1952-1",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoEvInwZnwk8uH8jG05mF0DTUUP8GjbRk2PB231Y5yL-691c8DOWA9nyRkcgtgt4tpag1cBaYcsnPIeahIRQJQTkCpqA6E5_nkaChJ3tXnAu6h4cdz1UnP8EUDKEaKEfH0J1nPQ=w324-h312-n-k-no",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweo8_M5XMV3i_QIN42P9fi-g5qqzZv_kPpKBf9gUNyO_rGKQi8hjaEDtt0W1XPLHpBRQzAhcVoHtpt-QqIg0D65JgnU-pc5bcjDUy0yhj4I0Wjxb_RzIK8nFSEvxrkfXY9MYzF1g=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweogPeBLW7BOAVdocyQlT3JnavZdPGq-QiNegYeuDU5DpZtEjRaTV-onTqsvIwdoTzgRp63-JIZjIvR73zpJwswmxSCFgm-INBsIqf5iZusjfyq6tp8-DEX-Dlqe-BzmUd6w2z-vpg=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqXK9aEKNdypLauqCH5TrqFewGW48Q1u4NbdWI5FZfworZrKeVSVAAm2CJdR_GolfCt2ngvqZmzKqd774PyC3Z6Qy78xIByWTpKm11GidkTBUp9QbueprYGsp0myL_F6eM4c8BIcQ=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.426956794302754,
+                        lng: 138.87342092564,
+                        name: "Amano-Ya",
+                        time: "12:00-14:30 午餐",
+                        desc: "湖景餐厅，山中湖名店。租双人自行车前往",
+                        address: "山梨县南都留郡山中湖村",
+                        type: "restaurant",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweq7EF7m3Tr7PffbWTLQtsa_x5GP4OSfkzjGnufIU5ffV8YV3TEzzEAcwwXCO6Bmy8IILgfuTUSZFMc_hF7aHLBrrAKP7h7gvLMqPBiHOQF5kruWldIgyQ_6qVpyQhfHYXS3DqDjBvdh9pYe=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerZ9AV_L0SDwh_M4Pm7qvtiu7-Xy3NaiDQDG98yipPZYZp5BEHeEUed9MeROGrAsR4OlLzr7scS8zi6l0fZDN6Z-lZm2RFD0ut0rYlUxaWnrh5AIEjNtd9j4jpPThGl5pwNFza8Js88Z6A=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepBh8NWNSwu5IBeDRPSVoUOZyTKikPwsv32-fPTJR5CX99nzDdROH55fndZb2gppgId3Xb2rd223O6TsPjB968ZAB2e1FePBucFyCGWiQij4PxuQm52xMB1fBJNuSsL0icGHcqm=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoVitKT2mF-MAgZeZtG-hsGIor730oT00udv4MOca09gKEdCKJeOuKO8MlzFAJgyiX3OM19HA9hjRZPgex4_taL5ejugytCNsfA26PTe7fH1niIpluhfXIjOE4fxCV_CTzRz5UT=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.42876237550713,
+                        lng: 138.8590845833122,
+                        name: "白鸟之滨",
+                        time: "15:00-17:00",
+                        desc: "山中湖南岸著名景点，黑天鹅栖息地。湖边漫步观赏富士山，租双人自行车前往",
+                        address: "山梨县南都留郡山中湖村平野",
+                        type: "lakeside",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweodSPanZEwzkkS7NGmdS7c9LjEp5n3x_soJ-lhU7946ceYhq-EfkFroIys-bz2USxrra2tUhO9KEV-CBIb-6-sA7dfCx7PF-cMfN2kSkRquNIIXxJSbQkrAWsEuGf1VNp_vHNFB41HAir1h=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoKOm-u8KZtZPEZ_knN3g_Kb4I3Q-lcLzolQ1ZJkTvK1GcX_uEqFC18RGZHOuR7HKn7qhprqGw2-Gp0MyEiybFDc7Myy2U5BQoMLWM4qo1FAE6ehaml6hyMWvUCLzwlTdMqnO8=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerd274d759Xx8-5VOSDi4qTkivAM9cnFFXnEZDxU0-kfFCFAc0eNgA4-NpHaVBcVHMrvPbFGD_o4vfzO8YCFAn9T8l_kXytZRuJ1JqYMw5h17zyyM_ay90MwuqBNVdWY4TvdGL0DQ=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerHefAkUTVXaQ4Gn8Xzz8BZRqYtp7IeBtjo8P1h-8fD_zzibOdrA1xrj1o1TR1UWMaie1VkiICRpKhDnSfOXjK9r7MnYFWfzgBSXjd-EDCUJ_nJnkSum3VKB0LZSxDoSwEvEuhY6d8Z7xgd=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.425507069840535,
+                        lng: 138.90566563144574,
+                        name: "幸房",
+                        time: "18:00 晚餐",
+                        desc: "山中湖名店，晚餐地点",
+                        address: "山梨县南都留郡山中湖村平野",
+                        type: "restaurant",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerzlI3SAlOA9yFqdm8mnUj6zaq8BRQE_D42BmtnBLdEucgcEuGJ1n2Ss79viaMIx6fNIXvLjqDJMDV9sv1RcbD8H3sfNlZZzktakzvKg_CP7JQffPhfZ8w_9sPdGPFZ3HjCZt4=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerfeQ-qiOFNCjB_4kA20RWiguZpXMLpMxGE6VSt_WqAsWWcLNsb0cNwpRW-PZUKAhEJP5NuCwlOhPXHTZ7l6ktY9-3F2Lm6OC_Ua38k23K0FihnvDaZbPT1wL9tBru_keQ7BBSD=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoZPXzw82YuW68bb6h8TUgh1soanE-mj3adWGI6tETvQ-3RJfPjllHYSgOXCPta_3H1eGHwGfe2KN84rKvk7I2wJ3V2cmFRIOughNj-HKxjTM48FjDY1ERc3YG10oh9GKqUiwjitbKvKWTV=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqXSOZbiH0e0o8xknO5e7aQaZ9W4zpJz7ItD0tvYNPmlTz8hy2O08KBsRR16mro8dNpQHC40TDN2_d5Ddno8eju4om-RDFCSBsemZCu-ABvYTdorvsdkqEsKa0i_WLluDS1vy5QVE7KcawY=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.427794476317544,
+                        lng: 138.900749981432,
+                        name: "沃扬瑞索特富士山中湖月光庄",
+                        time: "19:00 返回",
+                        desc: "返回酒店休息",
+                        address: "山梨县南都留郡山中湖村平野1952-1",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoEvInwZnwk8uH8jG05mF0DTUUP8GjbRk2PB231Y5yL-691c8DOWA9nyRkcgtgt4tpag1cBaYcsnPIeahIRQJQTkCpqA6E5_nkaChJ3tXnAu6h4cdz1UnP8EUDKEaKEfH0J1nPQ=w324-h312-n-k-no",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweo8_M5XMV3i_QIN42P9fi-g5qqzZv_kPpKBf9gUNyO_rGKQi8hjaEDtt0W1XPLHpBRQzAhcVoHtpt-QqIg0D65JgnU-pc5bcjDUy0yhj4I0Wjxb_RzIK8nFSEvxrkfXY9MYzF1g=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweogPeBLW7BOAVdocyQlT3JnavZdPGq-QiNegYeuDU5DpZtEjRaTV-onTqsvIwdoTzgRp63-JIZjIvR73zpJwswmxSCFgm-INBsIqf5iZusjfyq6tp8-DEX-Dlqe-BzmUd6w2z-vpg=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqXK9aEKNdypLauqCH5TrqFewGW48Q1u4NbdWI5FZfworZrKeVSVAAm2CJdR_GolfCt2ngvqZmzKqd774PyC3Z6Qy78xIByWTpKm11GidkTBUp9QbueprYGsp0myL_F6eM4c8BIcQ=s1360-w1360-h1020-rw"
+                        ]
+                    }
+                ],
+                activities: [
+                    "从新宿乘坐高速巴士前往山中湖平野站 (约1小时50分)",
+                    "入住沃扬瑞索特富士山中湖月光庄",
+                    "午餐: Amano-Ya (湖景餐厅)",
+                    "租双人自行车环湖骑行",
+                    "白鸟之滨喂天鹅",
+                    "晚餐: 幸房 (山中湖名店)"
+                ],
+                hotel: "🏨 沃扬瑞索特富士山中湖月光庄",
+                hotelAddress: "山梨县南都留郡山中湖村平野1952-1",
+                transport: "高速巴士 (约1小时50分)"
+            },
+            {
+                day: 4,
+                date: "4月9日 周四",
+                title: "富士日出·西伊豆·堂岛",
+                location: "山中湖 → 三岛 → 修善寺 → 堂岛",
+                color: "#ff9ff3",
+                time: "05:00-20:00",
+                coordinates: [
+                    {
+                        lat: 35.427794476317544,
+                        lng: 138.900749981432,
+                        name: "沃扬瑞索特富士山中湖月光庄",
+                        desc: "从酒店出发，清晨5:30前往平野之滨看富士山日出",
+                        address: "山梨县南都留郡山中湖村平野1952-1",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoEvInwZnwk8uH8jG05mF0DTUUP8GjbRk2PB231Y5yL-691c8DOWA9nyRkcgtgt4tpag1cBaYcsnPIeahIRQJQTkCpqA6E5_nkaChJ3tXnAu6h4cdz1UnP8EUDKEaKEfH0J1nPQ=w324-h312-n-k-no",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweo8_M5XMV3i_QIN42P9fi-g5qqzZv_kPpKBf9gUNyO_rGKQi8hjaEDtt0W1XPLHpBRQzAhcVoHtpt-QqIg0D65JgnU-pc5bcjDUy0yhj4I0Wjxb_RzIK8nFSEvxrkfXY9MYzF1g=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweogPeBLW7BOAVdocyQlT3JnavZdPGq-QiNegYeuDU5DpZtEjRaTV-onTqsvIwdoTzgRp63-JIZjIvR73zpJwswmxSCFgm-INBsIqf5iZusjfyq6tp8-DEX-Dlqe-BzmUd6w2z-vpg=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqXK9aEKNdypLauqCH5TrqFewGW48Q1u4NbdWI5FZfworZrKeVSVAAm2CJdR_GolfCt2ngvqZmzKqd774PyC3Z6Qy78xIByWTpKm11GidkTBUp9QbueprYGsp0myL_F6eM4c8BIcQ=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.424875026217336,
+                        lng: 138.9008558833122,
+                        name: "平野之滨",
+                        time: "05:30 日出",
+                        desc: "富士山日出的最佳观赏点，清晨5:30前往",
+                        address: "山梨县南都留郡山中湖村平野",
+                        type: "sunrise",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwep-_JAWeHo9Lzrf1lt0pRTZMyEN5va3NBpZzSkQH_oEmVbyx4gX5-Hg6CgwqtqaSobSGEVUGi_LBo1EVucIRYXE5uZCYRojPF_dxe7Kgrybu-rH5xf3BtF03JHdr47kaOybL4tccoUMYtag=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweq11EQ78R8MJCALDxV3pdCli7Z_WPjH_TjKnRL8el4-cxPaZtQ14QBpTDxb-RenuKWKiVEqZneVNdTsAz67Hd48eo7_AQxep7JFoQeOmrBxduSDXOWUTEoKd2rAqBENC6-CxWdJ63W1H40=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepTJUn-8rrx4LHZhfYyWvPHSjf-BnaHDrtUggayzQmFWdGK-PQ2d33EFn7Y8ATDxEI4qfXF4jzZnw4INlO98BBZ95Q0sNFs8J6Jj-8S7To-GRw0_xLaCF5L_zbD4I2GPKQbk9NFQka5qsy2=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoWsjyj-SfSPvXO4JyLai808lf3_yEzTXUUBqfoOw8WSfeCe6lzuzCXierSdEGfIb-qmrjdmMUVMXzTdbVGr-ymMozVTmZIskKIF9cqqHiCOvUVDHK-56XqOzJ30sI8zP5dDQeDfWxls5c=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweo5beOesiv8w5RZ7Zf6jjnS0dxvcH3p9tN6toTxk_4Df8upJ4bvAZEJccXLV8fr-6l1Jap1F6cAVjfd6S8Z9ES1oBA8KjEo8t7vIcwHUqtONJRmBtf4CBz8FbN6NQfFC45FJqFKKI4BJYrZ=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.42630875722141,
+                        lng: 138.90357027867725,
+                        name: "富士急行山中湖平野站",
+                        time: "09:12 发车",
+                        desc: "乘坐富士急行线前往三岛方向",
+                        address: "山梨县南都留郡山中湖村平野",
+                        type: "station",
+                        images: [
+                            "https://www.fujikyu-travel.co.jp/free2/img/yamanakako/7.jpg",
+                            "https://www.fujisan-net.jp/wp_fujinet/wp-content/uploads/2023/01/p_00000000-e1673502990731.jpg"
+                        ]
+                    },
+                    {
+                        lat: 35.42624633686375,
+                        lng: 138.8492942797912,
+                        name: "富士山麓電車 富士山山中湖（ホテル富士入口）站",
+                        time: "09:23-09:45",
+                        desc: "换乘富士山麓電车前往三岛",
+                        address: "山梨县南都留郡山中湖村",
+                        type: "station",
+                        images: [
+                            "https://streetviewpixels-pa.googleapis.com/v1/thumbnail?panoid=ZI_RByJyYie1-QJpSo7e-A&cb_client=search.gws-prod.gps&yaw=50.37009&pitch=0&thumbfov=100&w=520&h=350",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweolxPplQ-_Ggb_St7PH8sRMxGHvEMGAClrCpH7RdvepjK6y-pje_Hyt7QarQAB1g9WocQKLATNeBpaP0ZlatPhLzOm_nEGAl3GWywQl1Vk4W0zQGs2zdvQA8gmiZ_7_cBlbp0ay=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqmHRDgBZcYXaQ19NmjNZKVq7RabOkrKLiU0A_ZjQVZalgkdnVlJMXPO-o79aYP6PD6V0HQUw-rqZKgvAnE-GfPTOsNN4pPvDhNN9KKrczn9RjyBJelfqi1Q0Dw4mbZd5xQU0zEYA=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.1256579,
+                        lng: 138.9072185,
+                        name: "三岛站",
+                        time: "11:00-11:11",
+                        desc: "JR东海道本线・伊豆急行线换乘站",
+                        address: "静冈县三岛市一番町",
+                        type: "station",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepQHJSGwx8uE1mQKJ6GujZqc1IOnWVb-Zzlb0bKUG9e_oiDglJtmzqafvDKUh6rLZT-G8iYBGTOZf-9gG9ReelkZvfiTbFGCJGMSqW2lon2dY373Yih7E3CZ3_HPKUWmv8Erpay=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqQoN0QTDkEOQnhrzOac2y9dvxckh7EciQV4nUGt647NZABEaxCS98w6mnlgvHY70DpiDwZg6v7sT-b7tKPXpXq0Ejs3DajmFWS1Z1m-Ib8fKU8P1EpUPsS_CN8FPIeCVAEvv0=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepYE2RCoEEseTUTU97PUfxwMfa4LeFOB0ejA8bMsyb13WAYkCkb7DlRKKp3g1INBzhPau5mJffFFkHOvo0rHsdtxDULFYfbUc-srzTMGH6B1G1mOusRqcXIDEh8dH6SLiTcwDEo=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.9792081,
+                        lng: 138.9478651,
+                        name: "修善寺站",
+                        time: "11:45-12:30 午餐",
+                        desc: "伊豆箱根铁道骏豆线终点站，刷西瓜卡550/张",
+                        address: "静冈县伊豆之国市修善寺",
+                        type: "station",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwery7W4N2Eq7tIny4ZMFawroCZvzwHhVr8xgiF8DC_NzSjXaA_r-r3Z_ZRssXYcNP8ZPfpGXDjvfr4R9FVKfsBPeyWSpe4bxSkiyCVr5iy2s6ypNez6u8uPYGO1sjFuCFAR_brM=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweotBz834qIhMHn-TAYlUIvc1aP9wkMd-F5RJEl-i5khwPTPN2EElAr91qTbuBqQS9wUv5ygXBvorob3yzSCUNdYks4T1ac7Doksbu2Juh8KcIZF-XlGxk5r2gxT-Y9zWumJZ8X-fmL9XVsf=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerupZ8VGcoUDnUDl9MJIhWFkUD5tZSGYZ97NxhZMddX4UytgFLaXK4wn2HZt-bQhYtCO4qpF1D-KmTFBOQsi11Y7RBlAsFL_8jD2vHCPIdWbgV3o31dgmH5WLbsv6oELXy--fxXZw=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepCDHgrvyYY4cnnB8-h0ZwvFhte6nC7NhDayzVIvQWs3U9PRcQsJrUAU35qpSpTPrtgElEaEaLuifoOElngCYULXQNoYQnh0jiuzqr5WqBnwbh3uTsqinTuKWnB61IjgUTrCjc=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.787728,
+                        lng: 138.762625,
+                        name: "至善天游",
+                        time: "14:00 抵达",
+                        desc: "堂岛温泉传统旅馆，西伊豆町堂岛。14:00到达，15:00入住。馆内私汤温泉，提供怀石料理和当地特产甜点",
+                        address: "静冈县贺茂郡西伊豆町堂岛",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/p/AF1QipOsyaug97U6Uvcb0ewKMHy4hO9t9B7lqD3Re-GV=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPbuLpo8CgeRGyQmLIPPoSDb9l1sNWL-5Sm3mkR=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPLJ7LNbtUxzJU1vS_UZMvOkVkHyCOn_gt-sVki=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipMskmoGgABsz497d3eUnf84z_Zg6WlCuHpPwetG=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPOWjyrO-mctvUpSG3bGArKMtwvBwyiGxPwJiWH=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipMx8Gn3hTdHAGOSFaxOwWLDUXdc2zLac0v4lbi0=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerNHRkdMINfTniBeU9KVUzxQe5Yj88UHz493oS5xCLa5la0WlYZ3Y8ujdvYLt8Hz3DgZqoWRRhQPIVQcGEuSbK2fuOWIsaS5FK5cuIW06exNPoa9raqJkoFTVCpSeRgFns4g5lXEzf894v4=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipNVadh77T1uoSBtnvcpjisjbWPh2CIwJ1NPX31j=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.78632217514539,
+                        lng: 138.7649052934923,
+                        name: "濑滨",
+                        time: "15:09",
+                        desc: "堂岛海滨地区，步行前往黄金崎观赏日落的绝佳地点",
+                        address: "静冈县贺茂郡西伊豆町堂岛濑滨",
+                        type: "station",
+                        images: [
+                            "https://streetviewpixels-pa.googleapis.com/v1/thumbnail?panoid=n3cCZpx4RNZiLhVWdZrOlw&cb_client=search.gws-prod.gps&yaw=270.66473&pitch=0&thumbfov=100&w=1040&h=350"
+                        ]
+                    },
+                    {
+                        lat: 34.841827988525544,
+                        lng: 138.76158441212817,
+                        name: "黄金崎",
+                        time: "15:20-16:52",
+                        desc: "堂岛最著名的日落观赏点，可俯瞰太平洋和富士山",
+                        address: "静冈县贺茂郡西伊豆町堂岛黄金崎",
+                        type: "landmark",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqBgSADuW0CxbxL6oJjagCs_aOnmTtDrpgkS3PWSEaPsom9ome8tZdYVTkHNG6JqlhEfmrWiAfYz_X02kPVf7xokEpaYytyvqjj-AEdGGmhNXVic5r_OFZbhGMaFLQT9gevNSgr7w=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoxoqNwYZ2c_EWuxQzNxf1TqYkfJPZ-iIpxPBlw2tDPU4bBV8IAc23bmoOHgOvDHMFFdVPkMLhNxdACUefwvKLXE9mtj6aPWqbOJ9PqRLzGjv3RrdTnw3d7sLw9w2ZAsuYf8JCRGqsf5Xk=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoda1YvILlAVbbHKI70Xdk4kjmT_ygBrWVRjJcxzsQY1nK8d_d9544ucfKTQ1-BBzGkuTJNLDs0kFOfTUAD9rC9OAzWXZEMpUKw7bemSgw-LNmNus1YOZM4fvUNJ0_duXDdaylO=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqnO4vR7P9sCPCXQBpeRG9JkvUHgCdKzoWmB5YF-uVMxR1ORHiwqYFJtTxmAkd7WLQb0uC_RvfYmek1al-rqptXY3XCXCbFQD-dj8_mMaNdlfRuOevelGLxL6oO67ZBDySJ85ut=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqzcT1NqU45oKKLuPPseWmzPj1CU49G8sZtRlFv8X8gMzZFOZCHMOYX6EdYjPRrexaVvhunPO7uKZVhdDwSMAQ3i0ZvI4tYCH_Nnvs3qcjLQZv4WOyeJMNLV6D0tI0AqNawTKO3M52sUMo=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.787728,
+                        lng: 138.762625,
+                        name: "至善天游",
+                        time: "17:08 返回",
+                        desc: "看完日落回到酒店休息，19:00晚餐",
+                        address: "静冈县贺茂郡西伊豆町堂岛",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/p/AF1QipOsyaug97U6Uvcb0ewKMHy4hO9t9B7lqD3Re-GV=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPbuLpo8CgeRGyQmLIPPoSDb9l1sNWL-5Sm3mkR=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPLJ7LNbtUxzJU1vS_UZMvOkVkHyCOn_gt-sVki=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipMskmoGgABsz497d3eUnf84z_Zg6WlCuHpPwetG=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPOWjyrO-mctvUpSG3bGArKMtwvBwyiGxPwJiWH=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipMx8Gn3hTdHAGOSFaxOwWLDUXdc2zLac0v4lbi0=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerNHRkdMINfTniBeU9KVUzxQe5Yj88UHz493oS5xCLa5la0WlYZ3Y8ujdvYLt8Hz3DgZqoWRRhQPIVQcGEuSbK2fuOWIsaS5FK5cuIW06exNPoa9raqJkoFTVCpSeRgFns4g5lXEzf894v4=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipNVadh77T1uoSBtnvcpjisjbWPh2CIwJ1NPX31j=s1360-w1360-h1020-rw"
+                        ]
+                    }
+                ],
+                activities: [
+                    "清晨5:30平野之滨看富士山日出",
+                    "早餐后退房，从中日湖平野站出发",
+                    "乘坐富士急行线至富士山麓電車 富士山山中湖（ホテル富士入口）站",
+                    "换乘富士山麓電车至三岛站",
+                    "换乘伊豆箱根铁道至修善寺站",
+                    "从修善寺乘坐巴士前往堂岛温泉",
+                    "入住至善天游",
+                    "傍晚步行至濑滨，前往黄金崎看日落",
+                    "回酒店享用怀石料理",
+                    "私汤温泉"
+                ],
+                hotel: "🏨 至善天游",
+                hotelAddress: "静冈县贺茂郡西伊豆町堂岛",
+                transport: "富士急行线 + 富士山麓電车 + JR + 伊豆箱根铁道 + 巴士"
+            },
+            {
+                day: 5,
+                date: "4月10日 周五",
+                title: "东伊豆 - 洞窟巡游·水族馆·爪木崎",
+                location: "堂岛 → 下田",
+                color: "#54a0ff",
+                time: "09:40-20:00",
+                coordinates: [
+                    {
+                        lat: 34.787728,
+                        lng: 138.762625,
+                        name: "至善天游",
+                        time: "09:40 出发",
+                        desc: "从酒店出发，行李放前台",
+                        address: "静冈县贺茂郡西伊豆町堂岛",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/p/AF1QipOsyaug97U6Uvcb0ewKMHy4hO9t9B7lqD3Re-GV=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPbuLpo8CgeRGyQmLIPPoSDb9l1sNWL-5Sm3mkR=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPLJ7LNbtUxzJU1vS_UZMvOkVkHyCOn_gt-sVki=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipMskmoGgABsz497d3eUnf84z_Zg6WlCuHpPwetG=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPOWjyrO-mctvUpSG3bGArKMtwvBwyiGxPwJiWH=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipMx8Gn3hTdHAGOSFaxOwWLDUXdc2zLac0v4lbi0=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerNHRkdMINfTniBeU9KVUzxQe5Yj88UHz493oS5xCLa5la0WlYZ3Y8ujdvYLt8Hz3DgZqoWRRhQPIVQcGEuSbK2fuOWIsaS5FK5cuIW06exNPoa9raqJkoFTVCpSeRgFns4g5lXEzf894v4=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipNVadh77T1uoSBtnvcpjisjbWPh2CIwJ1NPX31j=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.782642490157485,
+                        lng: 138.76612467638245,
+                        name: "堂岛洞窟",
+                        time: "10:00-11:00",
+                        desc: "乘坐洞窟游船游览海蚀洞窟",
+                        address: "静冈县贺茂郡西伊豆町堂岛",
+                        type: "landmark",
+                        images: [
+                            "https://izugeopark.org/wp/wp-content/uploads/2017/12/dogashima_minami_01.jpg",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerApaJ5VE_FvoLI2SDOrt3CGTOfOYRCOT5aIgYHjoWAhWzAV06ZjoNCaaTLnHq3beP9bUMlWtS7AOYYhdKu0ouVZZQ6UH8gL8mNlqm9Ob-ekO26vibiEh0M53Ir9DSp1YXjUB0Xfg=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerkOIuVbi762mhpwBwHg0b_MBXpx9jTduhhD1jxWFxopOaElRq6Dtv3qlTPD2ORxTHSfn7m7BbhEu3KPF2MtxjWP_xzOqvlJv9msLvrVbxulCzgGbjSFzFzwwZ2sKHsEgpxoYg=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerAqxbljo_-N855SUGHlCJzI6gABmv58TIQ6uHfFm3uviphgZQbz8zQAa3ti-B3L1qbnHcv0WCICI5jTjijT5MBDZyAGZ60EhJsNFlF6Rl_XDdyctbr-nWoPClqFvpRzHex9-yOGQ=w141-h101-n-k-no-nu"
+                        ]
+                    },
+                    {
+                        lat: 34.787728,
+                        lng: 138.762625,
+                        name: "至善天游",
+                        time: "11:15 回酒店",
+                        desc: "回酒店取行李",
+                        address: "静冈县贺茂郡西伊豆町堂岛",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/p/AF1QipOsyaug97U6Uvcb0ewKMHy4hO9t9B7lqD3Re-GV=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPbuLpo8CgeRGyQmLIPPoSDb9l1sNWL-5Sm3mkR=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPLJ7LNbtUxzJU1vS_UZMvOkVkHyCOn_gt-sVki=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipMskmoGgABsz497d3eUnf84z_Zg6WlCuHpPwetG=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPOWjyrO-mctvUpSG3bGArKMtwvBwyiGxPwJiWH=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipMx8Gn3hTdHAGOSFaxOwWLDUXdc2zLac0v4lbi0=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerNHRkdMINfTniBeU9KVUzxQe5Yj88UHz493oS5xCLa5la0WlYZ3Y8ujdvYLt8Hz3DgZqoWRRhQPIVQcGEuSbK2fuOWIsaS5FK5cuIW06exNPoa9raqJkoFTVCpSeRgFns4g5lXEzf894v4=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipNVadh77T1uoSBtnvcpjisjbWPh2CIwJ1NPX31j=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.782884377996005,
+                        lng: 138.76781022863807,
+                        name: "堂岛站",
+                        time: "11:35",
+                        desc: "从堂岛站乘坐巴士前往下田",
+                        address: "静冈县贺茂郡西伊豆町堂岛",
+                        type: "station",
+                        images: [
+                            "https://streetviewpixels-pa.googleapis.com/v1/thumbnail?panoid=ckd8pisWOyL08ch1q1mc1g&cb_client=search.gws-prod.gps&w=408&h=240&yaw=350.0565&pitch=0&thumbfov=100"
+                        ]
+                    },
+                    {
+                        lat: 34.679632949820345,
+                        lng: 138.94448188980525,
+                        name: "伊豆急下田站",
+                        time: "12:33-13:30 存行李 午餐",
+                        desc: "返回下田站，车站存行李，附近吃饭",
+                        address: "静冈县下田市东本乡一丁目6-1",
+                        type: "station",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqTqd6PT4auoXAm6nRDXxDl1pjdU3f4k2MfHHcziFIgT2zDZNQLB6XoXEtZlJWJn_NjlzAvRK3mv--MTjiDx0AyD7LCVc3goV_1Qxvp3IkPMmq5ppvu__fQORJBszkGy7Lyf5ZE=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepeniyFh6hxILVb4UBpl_jN9dxU9vMGRxSsF2W9sQal_afAb1eMVpxOznmKRmTeSWh8KzfnEeV4gy01DZwC6GFnybLIeHB6-_70cBwCdfks4Zu4WdUKALky4MQa4boF5wrsb5mZ=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerZ66CLkPGaUN_Eb9NJqdJzVhAZ89RKkyE5Macm3HVb_dRYQVdoZerQt_ILOa-K1LS_3a_NCb9WqnRlgrOovmGC8OZOl4VDY5MU7nQDpGWNjAuY_SaEms5r6p_Yp0gu6QBaSePAAL3cJ04=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepxtBp39-uDbZfh7OzjF4k4C80T8nK1k-bIYIy7lfZVrwcR8ixInaQc0-uEwlzKCNy3RE8FrXY1QNSFb9AFcS_VrYmsPS7Bb1dVmTDNk6gv6TrAzw_-i2P5lOt_sGYgXfPH4w4SfTh6I_-0=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.66621351239646,
+                        lng: 138.9459841832861,
+                        name: "下田海中水族馆",
+                        time: "13:37-14:40",
+                        desc: "日本最古老的水族馆之一，让前台帮忙打车",
+                        address: "静冈县下田市中町6-2",
+                        type: "aquarium",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqDNCoy4_oAQZFVxtHJ-qZ_h7-jK2o2sdLEg5WZrTAK9602T-1Y2U1dHWpLcE9LfNhspsWH-sKYDcXIMBVaPYmTCFxbLOYHKRmpcQzux6RDuisCXUQToxiKcPAbI4mDS2bJifkwPwomNtzA=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepOOrwyaBR6kSAyt4SugUVXJlyrA5FOLBLDl6L2ZsOIuECD4grtnxuiQCNm7yZHHRFoG47iXAUuuHXWRm6TXGaBrdTmCEbKMtkxcREI1KT71KJZifMnf0WQg1LiLdNry2SmljjS=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweolHTBYMF2JMCk6c2JuwtFn0on4AmIoDlpwtwYV-srmnegYTOzdkLIWzNeTbkT8mNdvUz5zJSEM-LXJWwQVHkt1U0CFY9xCavFKzqjC6RuyJOkr7pshFn07MAuR-L8w_GbYA6BCaA=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwercUgyQkaNSU_N-wmbuijeRf7I8ESlWyPs6A67msD7RtUbm1_KnYcgKyS3WJiqJygq4agf1A05GpXXlvFqtCNbivYD0Vp3giLSGxBYKT2CFCvPOBEYKFvMH9BotTTuKfH71vKMTPA=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.679632949820345,
+                        lng: 138.94448188980525,
+                        name: "伊豆急下田站",
+                        time: "14:55",
+                        desc: "从下田站坐车去爪木崎入口",
+                        address: "静冈县下田市东本乡一丁目6-1",
+                        type: "station",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqTqd6PT4auoXAm6nRDXxDl1pjdU3f4k2MfHHcziFIgT2zDZNQLB6XoXEtZlJWJn_NjlzAvRK3mv--MTjiDx0AyD7LCVc3goV_1Qxvp3IkPMmq5ppvu__fQORJBszkGy7Lyf5ZE=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepeniyFh6hxILVb4UBpl_jN9dxU9vMGRxSsF2W9sQal_afAb1eMVpxOznmKRmTeSWh8KzfnEeV4gy01DZwC6GFnybLIeHB6-_70cBwCdfks4Zu4WdUKALky4MQa4boF5wrsb5mZ=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerZ66CLkPGaUN_Eb9NJqdJzVhAZ89RKkyE5Macm3HVb_dRYQVdoZerQt_ILOa-K1LS_3a_NCb9WqnRlgrOovmGC8OZOl4VDY5MU7nQDpGWNjAuY_SaEms5r6p_Yp0gu6QBaSePAAL3cJ04=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepxtBp39-uDbZfh7OzjF4k4C80T8nK1k-bIYIy7lfZVrwcR8ixInaQc0-uEwlzKCNy3RE8FrXY1QNSFb9AFcS_VrYmsPS7Bb1dVmTDNk6gv6TrAzw_-i2P5lOt_sGYgXfPH4w4SfTh6I_-0=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.661951389082276,
+                        lng: 138.98338953681187,
+                        name: "爪木崎",
+                        time: "15:04-17:07",
+                        desc: "下田市最南端的海岬公园，4月约3000株河津樱盛开。园内有爪木崎灯塔，可眺望太平洋。天气晴朗时可看到初岛和房总半岛",
+                        address: "静冈县下田市爪木崎",
+                        type: "park",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweplJNkpsGW-F1r0GiSZwGXsUKLLyKPb-8iJAMHCjJOLAtpibqm1u9oo8H7ezhJhW8J2c_7GoTU6G4haDrC31EWyTas_U7qg5UjrdqycSR8s9ibOax3t-8YNXwYuZ-MNLquDuP3Uy2GFdGhO=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerHAbrf6kyoj9wIJG8_LJ7SjfMdiDhcpemB6tMP7xYTyKYUj9VuYa6n3l77ATSsuholR9FgBy3NqINCH5y8KRsFqk-n1ye5BTfn60RcMnEWPnk7dUBCPU-2jeBSBedWSVMlFJIt67CcxUsn=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerzzGNuAKpGv8CS0mmTETU20HDNF30TV85nu6j7O4bvHm_sLltvMVNljavrnl5THCWrVYn6Ex6YghinFXlGJA8e4LQ8eBOTAZS8U1pf4vdK68hd0xtBaH4DuLwr-jxm4x6o73TSUg=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweptXKymoYNSMYCM9eIRqL6OfcbKEamTXY0cEzMoJjUasS_4zmRAiW42pTAedSZ_HW3vs_tCNDuaPUIAFEi8vN5qNATugnOS0c9asdio8MzzwiVfqEeN5rb3IjOmKVxsmr8-Wxo=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.679632949820345,
+                        lng: 138.94448188980525,
+                        name: "伊豆急下田站",
+                        time: "17:20-17:45 取行李",
+                        desc: "返回下田站取行李，坐酒店接驳车回酒店",
+                        address: "静冈县下田市东本乡一丁目6-1",
+                        type: "station",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqTqd6PT4auoXAm6nRDXxDl1pjdU3f4k2MfHHcziFIgT2zDZNQLB6XoXEtZlJWJn_NjlzAvRK3mv--MTjiDx0AyD7LCVc3goV_1Qxvp3IkPMmq5ppvu__fQORJBszkGy7Lyf5ZE=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepeniyFh6hxILVb4UBpl_jN9dxU9vMGRxSsF2W9sQal_afAb1eMVpxOznmKRmTeSWh8KzfnEeV4gy01DZwC6GFnybLIeHB6-_70cBwCdfks4Zu4WdUKALky4MQa4boF5wrsb5mZ=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerZ66CLkPGaUN_Eb9NJqdJzVhAZ89RKkyE5Macm3HVb_dRYQVdoZerQt_ILOa-K1LS_3a_NCb9WqnRlgrOovmGC8OZOl4VDY5MU7nQDpGWNjAuY_SaEms5r6p_Yp0gu6QBaSePAAL3cJ04=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepxtBp39-uDbZfh7OzjF4k4C80T8nK1k-bIYIy7lfZVrwcR8ixInaQc0-uEwlzKCNy3RE8FrXY1QNSFb9AFcS_VrYmsPS7Bb1dVmTDNk6gv6TrAzw_-i2P5lOt_sGYgXfPH4w4SfTh6I_-0=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.679632949820345,
+                        lng: 138.94448188980525,
+                        name: "接驳车回酒店",
+                        time: "17:45",
+                        desc: "坐酒店接驳车回酒店",
+                        address: "接驳车路线",
+                        type: "transport"
+                    },
+                    {
+                        lat: 34.66828937760757,
+                        lng: 138.93840439677763,
+                        name: "东急下田酒店",
+                        time: "18:00 入住",
+                        desc: "回酒店休息",
+                        address: "静冈县下田市东本乡一丁目",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/p/AF1QipNu8Jo6IqvuN72cpMr-S15D2etHa87C3lhckYBi=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPHdSeR6iG9Yzf4WOBTm5vkhYeWe7rS1aF0oXq9=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/proxy/tP_LjEBBYsou84s6Ht8RKJkLQXtxyx9DJov0RATeyNZBIMOAJdvshNJa7xfhxa1jzp4h04bUMwiq5MUI4k2o29xt17MchZSbK8ADpJt5mtQZz719iFqbGmkPkuIx5s-uKlqjyRHasDzQpv3eCZuh1nhpu8ArD0c=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerpTTg4GJ3AbKSsv90Zpv2EEZXajjUw_dChCLn7NBY1rus1-1TocbJH5wLJzPEzOmpkoavxksbQKp7-uF75ys5XnnY87pcbPahR-mApJfhYyFHVnlptJsjjvCsd6owFOxELpeBOEg=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwer3Nozrr_J-tsaZRM1Om5EWLOPSe4oxEC84JMUPHg2q0hTYSMmJko8S4w4c1PukIS17fMmSLO5t8FNZ8fCKYI1jBBSYFFY7I_IVTMiBDrAMijm_SXxFDhKRP81EWL5d1GEbSSOd8Q=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipMdZrDFa9iXJcnIRY3X4tokKx_XduCvnTR_fPUQ=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepTlVR02oBm90-QDSUx2_TGQ8At4SHNQmUep6yuwPmGZoigUxOWSl_-EDK_3x8ZxYLzu-m5zisLIJ8QSj43-wCv5D9M-T75yGF5TxSciJdemi2TS7-12QozqGRxVPoa5aHImz9mjA=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.668140357018515,
+                        lng: 138.93633874368086,
+                        name: "晓亭",
+                        time: "18:30-19:30",
+                        desc: "在下田著名的怀石料理店晚餐",
+                        address: "静冈县下田市",
+                        type: "restaurant",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweo7hrOLqs1HeLCqStcM73EY4lMS1a8eHZyQxfv-iNf4GSNMsjIfHPIhWexgvY_Qp6_zOXGQlwVzezd8fHt468YdQXQ96BB7TxeoyfzlTnUQ2kQHpsjoFhTiO0T9EIWD_i19UfDj62Ehsiob=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwermAU6-by90IqCstN1l0-hJD9-2UhZxLAFddcOjMfLmiWe0IOk6s9nsHYy4aXG2avITtQyt39gvD1kfKilRubOh1PP6TB7JLG_PSio5qnYY1k2EUMnyQGO-7Zl0i92U3N5gDpLSWBjCVrK-=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepgz4b5GMWVKKLg9ajLJTZ_PN7kZLwa4kCeF22N4N3QemnHKgJgRzbNIxNyqf0TwgrXMe2uJO2GOfJOgT8rQ1SZBqS4dMROdNZzZy2K5IIhVkWAjvkRvfz26IC5ZZ7IgFBv8s7L=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerjc04AX8bhSdjpwubq2pDa5jibhkLifBv0XVDRy5J4TnqWlHlyLY6OsdAL-PeVzuBJ6usJ0t6MJDSrQFHYiRjrOa2fkUqIw1uG_yvhQVeaJuDw-zm9vD38SIrnf54yiWDQL6rOcJ6OJfy-=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.66828937760757,
+                        lng: 138.93840439677763,
+                        name: "东急下田酒店",
+                        time: "20:00 返回",
+                        desc: "晚餐后回酒店休息",
+                        address: "静冈县下田市东本乡一丁目",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/p/AF1QipNu8Jo6IqvuN72cpMr-S15D2etHa87C3lhckYBi=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPHdSeR6iG9Yzf4WOBTm5vkhYeWe7rS1aF0oXq9=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/proxy/tP_LjEBBYsou84s6Ht8RKJkLQXtxyx9DJov0RATeyNZBIMOAJdvshNJa7xfhxa1jzp4h04bUMwiq5MUI4k2o29xt17MchZSbK8ADpJt5mtQZz719iFqbGmkPkuIx5s-uKlqjyRHasDzQpv3eCZuh1nhpu8ArD0c=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerpTTg4GJ3AbKSsv90Zpv2EEZXajjUw_dChCLn7NBY1rus1-1TocbJH5wLJzPEzOmpkoavxksbQKp7-uF75ys5XnnY87pcbPahR-mApJfhYyFHVnlptJsjjvCsd6owFOxELpeBOEg=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwer3Nozrr_J-tsaZRM1Om5EWLOPSe4oxEC84JMUPHg2q0hTYSMmJko8S4w4c1PukIS17fMmSLO5t8FNZ8fCKYI1jBBSYFFY7I_IVTMiBDrAMijm_SXxFDhKRP81EWL5d1GEbSSOd8Q=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipMdZrDFa9iXJcnIRY3X4tokKx_XduCvnTR_fPUQ=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepTlVR02oBm90-QDSUx2_TGQ8At4SHNQmUep6yuwPmGZoigUxOWSl_-EDK_3x8ZxYLzu-m5zisLIJ8QSj43-wCv5D9M-T75yGF5TxSciJdemi2TS7-12QozqGRxVPoa5aHImz9mjA=s1360-w1360-h1020-rw"
+                        ]
+                    }
+                ],
+                activities: [
+                    "上午: 堂岛洞窟游船",
+                    "从堂岛乘坐巴士前往下田 (约1小时30分)",
+                    "下午: 下田海中水族馆",
+                    "傍晚: 爪木崎看樱花日落",
+                    "晚餐: 晓"
+                ],
+                hotel: "🏨 东急下田酒店",
+                hotelAddress: "静冈县下田市东本乡一丁目",
+                transport: "巴士 (去程: 巴士返回)"
+            },
+            {
+                day: 6,
+                date: "4月11日 周六",
+                title: "南伊豆 - 石廊崎·前往伊东温泉",
+                location: "下田 → 伊东",
+                color: "#5f27cd",
+                time: "09:20-18:00",
+                coordinates: [
+                    {
+                        lat: 34.66828937760757,
+                        lng: 138.93840439677763,
+                        name: "东急下田酒店",
+                        time: "09:20 出发 接驳车",
+                        desc: "从酒店出发，坐酒店接驳车",
+                        address: "静冈县下田市东本乡一丁目",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/p/AF1QipNu8Jo6IqvuN72cpMr-S15D2etHa87C3lhckYBi=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipPHdSeR6iG9Yzf4WOBTm5vkhYeWe7rS1aF0oXq9=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/proxy/tP_LjEBBYsou84s6Ht8RKJkLQXtxyx9DJov0RATeyNZBIMOAJdvshNJa7xfhxa1jzp4h04bUMwiq5MUI4k2o29xt17MchZSbK8ADpJt5mtQZz719iFqbGmkPkuIx5s-uKlqjyRHasDzQpv3eCZuh1nhpu8ArD0c=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerpTTg4GJ3AbKSsv90Zpv2EEZXajjUw_dChCLn7NBY1rus1-1TocbJH5wLJzPEzOmpkoavxksbQKp7-uF75ys5XnnY87pcbPahR-mApJfhYyFHVnlptJsjjvCsd6owFOxELpeBOEg=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwer3Nozrr_J-tsaZRM1Om5EWLOPSe4oxEC84JMUPHg2q0hTYSMmJko8S4w4c1PukIS17fMmSLO5t8FNZ8fCKYI1jBBSYFFY7I_IVTMiBDrAMijm_SXxFDhKRP81EWL5d1GEbSSOd8Q=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipMdZrDFa9iXJcnIRY3X4tokKx_XduCvnTR_fPUQ=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepTlVR02oBm90-QDSUx2_TGQ8At4SHNQmUep6yuwPmGZoigUxOWSl_-EDK_3x8ZxYLzu-m5zisLIJ8QSj43-wCv5D9M-T75yGF5TxSciJdemi2TS7-12QozqGRxVPoa5aHImz9mjA=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.679632949820345,
+                        lng: 138.94448188980525,
+                        name: "伊豆急下田站",
+                        time: "09:36-10:00 存行李",
+                        desc: "寄存行李，乘坐巴士前往石廊崎",
+                        address: "静冈县下田市东本乡一丁目6-1",
+                        type: "station",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqTqd6PT4auoXAm6nRDXxDl1pjdU3f4k2MfHHcziFIgT2zDZNQLB6XoXEtZlJWJn_NjlzAvRK3mv--MTjiDx0AyD7LCVc3goV_1Qxvp3IkPMmq5ppvu__fQORJBszkGy7Lyf5ZE=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepeniyFh6hxILVb4UBpl_jN9dxU9vMGRxSsF2W9sQal_afAb1eMVpxOznmKRmTeSWh8KzfnEeV4gy01DZwC6GFnybLIeHB6-_70cBwCdfks4Zu4WdUKALky4MQa4boF5wrsb5mZ=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerZ66CLkPGaUN_Eb9NJqdJzVhAZ89RKkyE5Macm3HVb_dRYQVdoZerQt_ILOa-K1LS_3a_NCb9WqnRlgrOovmGC8OZOl4VDY5MU7nQDpGWNjAuY_SaEms5r6p_Yp0gu6QBaSePAAL3cJ04=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepxtBp39-uDbZfh7OzjF4k4C80T8nK1k-bIYIy7lfZVrwcR8ixInaQc0-uEwlzKCNy3RE8FrXY1QNSFb9AFcS_VrYmsPS7Bb1dVmTDNk6gv6TrAzw_-i2P5lOt_sGYgXfPH4w4SfTh6I_-0=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.60257972201286,
+                        lng: 138.84592949639017,
+                        name: "石廊崎海洋公园",
+                        time: "10:43-12:25 午餐",
+                        desc: "伊豆半岛最南端，太平洋与菲律宾海分界点",
+                        address: "静冈县贺茂郡南伊豆町石廊崎546-5",
+                        type: "park",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepL7KjQXqRycIp5N6k7MnKPDEy6qfFpSBr1RMNH6PxY2pxKOhtqVgvllg9xWIdHKYLv5GBtwXeI4NGfL25pnu7TwegctcsZqpzgx9UG1sP59GbWGlIbc4MO2YHSmMaGal6d6ety=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwep_dvgtqvn2Y5rJuXSuMGqNBrAKkouh_ALKd2F8UaPUwzEBtNnEbR2lqsJTj5zokr0lC3xrMEPqixRj3pkHGAkFlQZKnZjCbMzVwHluE93d_Bsy2p_mYS4WpbHl5ODhw2Ltgv9xhBue8QO9=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweruWC6vmMgGwMUIFa5hU74RqyGud0OVEIuetPqSW6-VsF4nThvuyTr-AkjiXD4JqW2X9Sl0ZV_mFoaWbiPztYrhXfrQ9f8HsS_c7P6Ok5PdsVcD_MbDnkgqRM1_3Jh5cLQ57-U0=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepkl3pQs4w9A2xYZWga8b1vv6MSq8bC1dePbdNzS4fcL0WLcawlRPWBWGbqssU85-_SOsn9SshxSSA2wzAswyY3zN5eaGEi8luiH8ENN_V_IsBgSL_G1Vo7qKVjYS_CVZRibLvk=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweo6O3He9kDc1kG6VFrQ_xh5AsBQlx5g3jvmWXkfrmyYOMG78ye2d_um9D7Hxdhv9WF2GgEGIt6a_qUE-qt222I5W4WsUooQ_gDsa7fP4Fb9lAmkJSTDHcUHUl-9BRTD9soN8y9z=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.679632949820345,
+                        lng: 138.94448188980525,
+                        name: "伊豆急下田站",
+                        time: "13:10 取行李",
+                        desc: "返回下田站取行李",
+                        address: "静冈县下田市东本乡一丁目6-1",
+                        type: "station",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqTqd6PT4auoXAm6nRDXxDl1pjdU3f4k2MfHHcziFIgT2zDZNQLB6XoXEtZlJWJn_NjlzAvRK3mv--MTjiDx0AyD7LCVc3goV_1Qxvp3IkPMmq5ppvu__fQORJBszkGy7Lyf5ZE=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepeniyFh6hxILVb4UBpl_jN9dxU9vMGRxSsF2W9sQal_afAb1eMVpxOznmKRmTeSWh8KzfnEeV4gy01DZwC6GFnybLIeHB6-_70cBwCdfks4Zu4WdUKALky4MQa4boF5wrsb5mZ=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerZ66CLkPGaUN_Eb9NJqdJzVhAZ89RKkyE5Macm3HVb_dRYQVdoZerQt_ILOa-K1LS_3a_NCb9WqnRlgrOovmGC8OZOl4VDY5MU7nQDpGWNjAuY_SaEms5r6p_Yp0gu6QBaSePAAL3cJ04=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepxtBp39-uDbZfh7OzjF4k4C80T8nK1k-bIYIy7lfZVrwcR8ixInaQc0-uEwlzKCNy3RE8FrXY1QNSFb9AFcS_VrYmsPS7Bb1dVmTDNk6gv6TrAzw_-i2P5lOt_sGYgXfPH4w4SfTh6I_-0=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.97483834552008,
+                        lng: 139.0923037274772,
+                        name: "伊东站",
+                        time: "15:00 抵达",
+                        desc: "乘坐伊豆急行线前往伊东",
+                        address: "静冈县伊东市竹町",
+                        type: "station",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqh3c6v15JdGYIBj5PTCffDG_rHrCJmLfllTIk-_1M4yIzNyLBMR5E1xoplrKRTUke2oYlAjQiwozkJgFdoEn90pa3ZkmSFu4HJ8C4uzWx7opifjH4WTduFUVa7etKYsi_kNgY=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerFBdekc3NnY4nbRNRzvdAi50W9BEUfC-ZskfHd7hqxK_vHkQ319zbOzbNQviPMtXprB8AFfZd4CS8dwyBgp6DxGCNs1xbTr9HgtPaj5Cq4Po1K_le9NvPr2Gewdg707acLxinR=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqwL7JJoPSPW7XZzGlCTEpiy_hwEX6nN5wjjFPHAan_9ZM_nPH5_3vM-7pJn5m35g6o34QIc0YkuOejzq4mWMzzXYvR6U7AIJ3T7zsqnaEkmxXitpsHnavWXFKmX8X3-8xxcsOR=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerVwMxQdtOWe5OL24OmGL6RtCzr8P2wSFd4xI6sSUbG2v0M9TGiYDlDtth20Msn7sJFXaDn2-c8Ic7l2IKa4_MX2fVKYl8SL5Zxyj9oBkE5W_WsO0C08h5Z0Y9Ea_ObAFZSd0jhzA=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweq-WuWjb-_e1BIweNC5Bo2wdcGdShpjxJVY2pxQZ8eTUFU5BEuBgxSqEMubGKf0SSkxhDLpdebq-duFpxqQMNepnSrLKoD3V_iozo5djiA8YC9k5tL4-ucXCYg0l4bdz78-VJNcVg=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.96724309045409,
+                        lng: 139.0904054237711,
+                        name: "阳气馆",
+                        time: "15:30-18:00 晚餐",
+                        desc: "伊东温泉传统旅馆，从车站打车到，晚餐时间18:00",
+                        address: "静冈县伊东市竹町",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/p/AF1QipM7lN6hMqpns_RGncotb-SI6ea9TtvY3zSymoRG=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoNSTl_vhFEbMfkhUybsaqxPj8vKa6h6938opTlBiiZnjF_V6hzOYaVRj1k-2SHisL6MXi5My7MbCvvsnOFwTY_EX5oG3wmCVN2uScEaIJ3tNLDbaAVdbSkW-QdBQ1H6nJ4oJrO=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoXgqIR7ZOH1VgQxzFvCtuYkzMztoBpIIF0XQQmlEaMHvpiwrVDYSZpQP1Vizevp5HINkmhlZldy4FL1KiS53wCFcyvkQJU6cpbSfJWqbPOY9qz02s0Y4UW2ckzsYfJTk3DQFEwpg=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqoWlxUGG3BBECVSdAaoHKkbDTCNHtrP_5ueG0nD3pA8oGaQ_Nc3QVgB8fbqvAk_0b4HAOHwreZ4VBF_aW-CboSGqY8w4v-8mg5wS4L5lxoGN6CeH0g72aVVklGcYGjOK4FdUWO1A=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweppSexmkrkr-qiIwYET9RbcfJI1ZQqrNJ8FzcVxBxuuBFr4Pyo__H7Lcr8nrFCANK7zxjbzqoEUPMa5xXJk0sZPm-AiKPg7kydDJu0UkJfFQ_aOFKowsLt6KWggbdRP3PD-6So-jg=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqB6jjy_iDpb9hqdmy7IJJwKotwasU4cTbYGHwSQ2H1zP-CMW_8Ls6wy5EspVofihdnklrGUwT403NwlF6E8vs_6XlzHLwXe3LaQtDB3c77Eiq7y_QkSuotV5G-Sh2onfTfA2xf9Q=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerzZ_TUpLr7Z3NDq-j9UI1Vn3BOoBjVoD6fHfJIWjDPSOFVRtwARfSg04xl3zXY7-zNCQuKiyWzsoqrHGSg1agCMZbY-HQGT-YgwDsGrmhKKYgCvTcG_2OJHEjfI0yeaLSl7j0Blw=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweogL-X4luAXtf8S7TGvvURYD6Gi4F6347jeBta7h1Vbr_EnUtq_3JhXk61dLhRPvGuptDlssrjuHl_voodImiW3qOdg-26CGN4q1I4bAEkXtLgFYvJsVjsFyK-SYjXdWJr3Bnw=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoOXLqHWpezHWrC1uIDAn25lF1O762gCdnAZNZwNpx6sUlZ3I5i2gTZhcbill7HrFlmU85vKBWSrDC-yN__xYxec4QggE3jdmz0TmTdqsCIlVLg9xXCirt_NSS8rv0oZXK-5z4=s1360-w1360-h1020-rw"
+                        ]
+                    }
+                ],
+                activities: [
+                    "从东急下田酒店前往下田站",
+                    "下田站寄存行李",
+                    "乘坐巴士前往石廊崎海洋公园 (约45分)",
+                    "游览石廊崎灯塔、洞窟",
+                    "返回下田站取行李",
+                    "乘坐伊豆急行线前往伊东",
+                    "入住阳气馆"
+                ],
+                hotel: "🏨 阳气馆",
+                hotelAddress: "静冈县伊东市竹町",
+                transport: "巴士 + 伊豆急行线"
+            },
+            {
+                day: 7,
+                date: "4月12日 周日",
+                title: "东伊豆 - 大室山·横滨购物",
+                location: "伊东 → 横滨",
+                color: "#00d2d3",
+                time: "08:40-20:50",
+                coordinates: [
+                    {
+                        lat: 34.96724309045409,
+                        lng: 139.0904054237711,
+                        name: "阳气馆",
+                        time: "08:40 出发",
+                        desc: "从酒店出发，酒店送车站",
+                        address: "静冈县伊东市竹町",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/p/AF1QipM7lN6hMqpns_RGncotb-SI6ea9TtvY3zSymoRG=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoNSTl_vhFEbMfkhUybsaqxPj8vKa6h6938opTlBiiZnjF_V6hzOYaVRj1k-2SHisL6MXi5My7MbCvvsnOFwTY_EX5oG3wmCVN2uScEaIJ3tNLDbaAVdbSkW-QdBQ1H6nJ4oJrO=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoXgqIR7ZOH1VgQxzFvCtuYkzMztoBpIIF0XQQmlEaMHvpiwrVDYSZpQP1Vizevp5HINkmhlZldy4FL1KiS53wCFcyvkQJU6cpbSfJWqbPOY9qz02s0Y4UW2ckzsYfJTk3DQFEwpg=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqoWlxUGG3BBECVSdAaoHKkbDTCNHtrP_5ueG0nD3pA8oGaQ_Nc3QVgB8fbqvAk_0b4HAOHwreZ4VBF_aW-CboSGqY8w4v-8mg5wS4L5lxoGN6CeH0g72aVVklGcYGjOK4FdUWO1A=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweppSexmkrkr-qiIwYET9RbcfJI1ZQqrNJ8FzcVxBxuuBFr4Pyo__H7Lcr8nrFCANK7zxjbzqoEUPMa5xXJk0sZPm-AiKPg7kydDJu0UkJfFQ_aOFKowsLt6KWggbdRP3PD-6So-jg=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqB6jjy_iDpb9hqdmy7IJJwKotwasU4cTbYGHwSQ2H1zP-CMW_8Ls6wy5EspVofihdnklrGUwT403NwlF6E8vs_6XlzHLwXe3LaQtDB3c77Eiq7y_QkSuotV5G-Sh2onfTfA2xf9Q=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerzZ_TUpLr7Z3NDq-j9UI1Vn3BOoBjVoD6fHfJIWjDPSOFVRtwARfSg04xl3zXY7-zNCQuKiyWzsoqrHGSg1agCMZbY-HQGT-YgwDsGrmhKKYgCvTcG_2OJHEjfI0yeaLSl7j0Blw=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweogL-X4luAXtf8S7TGvvURYD6Gi4F6347jeBta7h1Vbr_EnUtq_3JhXk61dLhRPvGuptDlssrjuHl_voodImiW3qOdg-26CGN4q1I4bAEkXtLgFYvJsVjsFyK-SYjXdWJr3Bnw=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoOXLqHWpezHWrC1uIDAn25lF1O762gCdnAZNZwNpx6sUlZ3I5i2gTZhcbill7HrFlmU85vKBWSrDC-yN__xYxec4QggE3jdmz0TmTdqsCIlVLg9xXCirt_NSS8rv0oZXK-5z4=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.97483834552008,
+                        lng: 139.0923037274772,
+                        name: "伊东站",
+                        time: "09:05 存行李",
+                        desc: "寄存行李，开始一日游",
+                        address: "静冈县伊东市竹町",
+                        type: "station",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqh3c6v15JdGYIBj5PTCffDG_rHrCJmLfllTIk-_1M4yIzNyLBMR5E1xoplrKRTUke2oYlAjQiwozkJgFdoEn90pa3ZkmSFu4HJ8C4uzWx7opifjH4WTduFUVa7etKYsi_kNgY=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerFBdekc3NnY4nbRNRzvdAi50W9BEUfC-ZskfHd7hqxK_vHkQ319zbOzbNQviPMtXprB8AFfZd4CS8dwyBgp6DxGCNs1xbTr9HgtPaj5Cq4Po1K_le9NvPr2Gewdg707acLxinR=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqwL7JJoPSPW7XZzGlCTEpiy_hwEX6nN5wjjFPHAan_9ZM_nPH5_3vM-7pJn5m35g6o34QIc0YkuOejzq4mWMzzXYvR6U7AIJ3T7zsqnaEkmxXitpsHnavWXFKmX8X3-8xxcsOR=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerVwMxQdtOWe5OL24OmGL6RtCzr8P2wSFd4xI6sSUbG2v0M9TGiYDlDtth20Msn7sJFXaDn2-c8Ic7l2IKa4_MX2fVKYl8SL5Zxyj9oBkE5W_WsO0C08h5Z0Y9Ea_ObAFZSd0jhzA=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweq-WuWjb-_e1BIweNC5Bo2wdcGdShpjxJVY2pxQZ8eTUFU5BEuBgxSqEMubGKf0SSkxhDLpdebq-duFpxqQMNepnSrLKoD3V_iozo5djiA8YC9k5tL4-ucXCYg0l4bdz78-VJNcVg=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.904359489273205,
+                        lng: 139.09465804306978,
+                        name: "大室山",
+                        time: "09:44-11:00",
+                        desc: "伊豆半岛标志性的圆锥形火山，可乘坐缆车登顶",
+                        address: "静冈县伊东市富户1317-5",
+                        type: "mountain",
+                        images: [
+                            "https://res.klook.com/image/upload/w_750,h_469,c_fill,q_85/w_80,x_15,y_15,g_south_west,l_Klook_water_br_trans_yhcmh3/activities/ynlzj0wg3vhmqdqgcsbv.jpg",
+                            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQvuNTT_Xiux-JrCSkyi-C_9JDG_58UNpa7bw&s",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepZ4dyefxFUjjm46xD18PgcnkP8W7_-zfNY_GX56Jvnw8ML09T3WNATetSaYu3fn4mpFZsKW8Ydy_upT0jslyGeyKtxKRiJZ0UMfvFSiWQFF38frsjw7c0T_DUJ-FWVKvv3GkmDVQ=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.90738092917214,
+                        lng: 139.1007873372607,
+                        name: "仙人掌动物园",
+                        time: "11:30-13:30 午餐",
+                        desc: "大室山脚下的特色动物园与植物园",
+                        address: "静冈县伊东市富户1317-5",
+                        type: "zoo",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweobovpZPtpAV5msZoQTUgj7Fh6t33mqL53C7BGyBIVTiWRNgoe0krCD3NkCeG3qr98AI1jZ3h20KtRysAzc8nV-LM7l7yTc9ARXAU-ijS0ohYDrKCiPfRLACIo5LRUgCJpWycjQkQ=w243-h174-n-k-no-nu",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoU028jTfjlAwqdHCQ5DNpoDn0BaAvv1ectCrzCBBhGgWRI9SWRQm7jlSWo-AjDRjckd6Gr6amvlIj4Qcuzf0RrhWLFG18neznYBdkPjaUp6fj9P257C3-a5QthH3uSX2T5wujm=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweraDBCfL31czGx_HmH1gTbfnjWq2zSVC6iXWTOKCiQAuh7fQx2GKZ3BWwH8_WGXa0rcvefHm40jxl3-aGLvzA--yDo9XmpANopfkJf-S1PKVb9wQmFIjwD4RzcDkjLc6II6qKmM=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqe6RD3QHesYWLHW-WDcmAxhwpgMNmIVQERPd0c_FNpeM2AvfFjqR9t6zccMBAhAEXYA5NnWQ-aexDKYtWq0wrHnAlEQQoOgM4Ykhckkpwdx3jG0R-sFCl3wmixqj_c8Wwm32eKKSvExL4=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.90785039646188,
+                        lng: 139.09740510166088,
+                        name: "仙人掌动物园站",
+                        time: "13:40",
+                        desc: "从动物园乘坐缆车下山",
+                        address: "静冈县伊东市富户1317-5",
+                        type: "station",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerm9HcFdg9q_LGe07SMot7TmbBeVnAXVg-vYLq5ECxBR8XTmZxEJMY4I6BtySf_Wg5smLFKzxB6kkJBTG8O3DWJPNyQAZ4H1LtryW0TigXfiyDm0sl509oZosJbjCK8de0tORNdNg=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweo5X7IsYwq9GE6VAWxULqKPcV4hf7TlMcunDmWv-oSuqEzHkdjVQ_m4D8snItNtlzxU1Ktyr3AwREVDhuGhQuaZP-yJx3GkTRUGN8EuFEsnnc0QMZKi3h2hmKz1fzSdi5tVIKqRQQ=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 34.97483834552008,
+                        lng: 139.0923037274772,
+                        name: "伊东站",
+                        time: "14:18-14:41 取行李",
+                        desc: "返回伊东站取行李",
+                        address: "静冈县伊东市竹町",
+                        type: "station",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqh3c6v15JdGYIBj5PTCffDG_rHrCJmLfllTIk-_1M4yIzNyLBMR5E1xoplrKRTUke2oYlAjQiwozkJgFdoEn90pa3ZkmSFu4HJ8C4uzWx7opifjH4WTduFUVa7etKYsi_kNgY=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerFBdekc3NnY4nbRNRzvdAi50W9BEUfC-ZskfHd7hqxK_vHkQ319zbOzbNQviPMtXprB8AFfZd4CS8dwyBgp6DxGCNs1xbTr9HgtPaj5Cq4Po1K_le9NvPr2Gewdg707acLxinR=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqwL7JJoPSPW7XZzGlCTEpiy_hwEX6nN5wjjFPHAan_9ZM_nPH5_3vM-7pJn5m35g6o34QIc0YkuOejzq4mWMzzXYvR6U7AIJ3T7zsqnaEkmxXitpsHnavWXFKmX8X3-8xxcsOR=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerVwMxQdtOWe5OL24OmGL6RtCzr8P2wSFd4xI6sSUbG2v0M9TGiYDlDtth20Msn7sJFXaDn2-c8Ic7l2IKa4_MX2fVKYl8SL5Zxyj9oBkE5W_WsO0C08h5Z0Y9Ea_ObAFZSd0jhzA=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweq-WuWjb-_e1BIweNC5Bo2wdcGdShpjxJVY2pxQZ8eTUFU5BEuBgxSqEMubGKf0SSkxhDLpdebq-duFpxqQMNepnSrLKoD3V_iozo5djiA8YC9k5tL4-ucXCYg0l4bdz78-VJNcVg=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.466164574736794,
+                        lng: 139.6220619968053,
+                        name: "横滨站",
+                        time: "16:06 抵达 存行李",
+                        desc: "乘坐电车前往横滨，购物美食天堂",
+                        address: "神奈川县横滨市西区",
+                        type: "station",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwernAN76Ji_IUW0b1VesjoVTz7ZL5tdHKXq9d4BoD7omjkyQDkfLMz20Cfwmw3_sMvroKG2GGPoarKtMT6oaTgSdq3AyidxbHGwPiLoJcDnxn32uxKVs49fzydYQhu3uX_drgAk=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqprq_dwMsBHiNOFKG-ZfDFMtivp0XuF8i_EQFgoASWEuhdMCl85t3os2sIMA5r6xUTnbJRSMeMx08awXrz6C7ZkvsbbN7qZ1j8azRCR2MyQFFfUMw759jGUA7GAg6yQwMeMWK4Nw=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqflEO7V8fOKqry_wrKq4K7bi1ny1rB6axzqTiKaf-BA7oo5gscvss-RtvOB3wVYS1jQccIW9hOZBg6tZRIhHwhQnH83-KF25NgsGpiVcdQUDxV4diUvGlnU-y3K6DNnUS4K94b2Q=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerufQkaDcfPL_hAe8gLk2QLv81tktvEYwH5boP1wUU9FZ2awGmccg4zxA57tgJxBwznEyTjJUC9K4BsaQ9aNVZxC-5UxXIp78BlzcOYQ3vuCm3KZfFtB7yupY2oIhOGbgC_ABcF=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.46477771627872,
+                        lng: 139.6184282544629,
+                        name: "堂吉柯德",
+                        time: "16:30-18:40",
+                        desc: "横滨红砖仓库改造的购物设施，众多时尚餐厅",
+                        address: "神奈川县横滨市",
+                        type: "shopping",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwepBYV24B58Ffcrg6l1vPIwI1guGv-m5Qeh79oC2MeDiyojv-X6qz2Rs0WEABK3DYnwtwf7AB2gK5vsI55HNG1uVq4yRobJYgnz-lDJmKx_6DuXDNrHsLb_LdBT9CxVnQLmEJq1e=w520-h350-n-k-no",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoOZSyTGhoZ5dTpVbeqtipErQ4hew59fb8OOEZYz1Yb2ux9QvlBwZpHpCEgOCr0fdBFGc-0lYxLU8q2J4LOYKMPhbusxzQvtBb3tpyMP2uP44bu8mmm7OkiCR3SGEnWDO61Tr1ua2xsvM8=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweraWdhWHL5h7d_ODntJwSSHI--q2fI8dnlfA3k4rhnzLkDI5THPmGWFBrljbx-YYDDe49z4buxcx4ulFw16tegreIxaHTveYCZ-0PZ7ckNADLvyze-SehRwnc28fdSz2cwbdOc07dxp0YeR=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwequgY7uotwtzBvCUorX8U6dEsqraCPX9L-5L0miR1XbREC1N2EH8qDmIzGV5a2yAC3mUlANLv2TfZznwkP3QxvOIJDppCxaPfZ_jhXG92MQfq0xXVG6oFZgyc3QS2aHFsIleA=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.46445027621221,
+                        lng: 139.6240098627801,
+                        name: "三浦三崎港回转寿司",
+                        time: "19:00-20:00",
+                        desc: "著名回转寿司店，晚餐地点",
+                        address: "神奈川县横滨市",
+                        type: "restaurant",
+                        images: [
+                            "https://lh3.googleusercontent.com/p/AF1QipMOjKpkKapcKcGHpl4ICzoYLLMhMTD_MLuMbY25=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipNjT74s5OMZpkmp31l_MGBGkM5YZ0UcJD7ojtwx=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipNtI92uZe8VtQ7W90Jbu5EE-Xp9i0ZGpt-ChIGk=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipNJykJWKH2xR3dqd1veIu6Ck_UQDm6tNPipjHul=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/p/AF1QipNCAPpdtjQSFe4xKK6WiYbjMuHZBFBgkdS-6RiT=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.466164574736794,
+                        lng: 139.6220619968053,
+                        name: "横滨站",
+                        time: "20:10 取行李",
+                        desc: "返回横滨站取行李，乘坐机场大巴",
+                        address: "神奈川县横滨市西区",
+                        type: "station",
+                        images: [
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwernAN76Ji_IUW0b1VesjoVTz7ZL5tdHKXq9d4BoD7omjkyQDkfLMz20Cfwmw3_sMvroKG2GGPoarKtMT6oaTgSdq3AyidxbHGwPiLoJcDnxn32uxKVs49fzydYQhu3uX_drgAk=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqprq_dwMsBHiNOFKG-ZfDFMtivp0XuF8i_EQFgoASWEuhdMCl85t3os2sIMA5r6xUTnbJRSMeMx08awXrz6C7ZkvsbbN7qZ1j8azRCR2MyQFFfUMw759jGUA7GAg6yQwMeMWK4Nw=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweqflEO7V8fOKqry_wrKq4K7bi1ny1rB6axzqTiKaf-BA7oo5gscvss-RtvOB3wVYS1jQccIW9hOZBg6tZRIhHwhQnH83-KF25NgsGpiVcdQUDxV4diUvGlnU-y3K6DNnUS4K94b2Q=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwerufQkaDcfPL_hAe8gLk2QLv81tktvEYwH5boP1wUU9FZ2awGmccg4zxA57tgJxBwznEyTjJUC9K4BsaQ9aNVZxC-5UxXIp78BlzcOYQ3vuCm3KZfFtB7yupY2oIhOGbgC_ABcF=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.54833048371699,
+                        lng: 139.76690175589349,
+                        name: "维拉喷泉格兰德酒店",
+                        time: "20:50 入住",
+                        desc: "羽田机场附近酒店，晚上8点坐机场大巴",
+                        address: "东京都大田区羽田空港",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/p/AF1QipPqlFivuPVESiEz0ei90RnUccXNIGjiqmIL9cBC=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwep2YxWpaewwQNdnc4eUL52ke4_9Xw6jsbWYY28Po4SBl9gcdsdfYcJj-8x7IoQBnhqmDqZ83L8S1XGdo_UR6lLJ5Anxe7iZ0SLIV0nwIBzhTupVtvia8rBtQ1mfdh1HO16CjyEE=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoJ_-f27BOhkMoDuBTPXOE2Ow4tf6FTzUR_vrlBZomzG6WAhUMFjp4wY1boVSCF1ljeHMHDJAcG_GwLLdmY4a2_mWiu785IqH-5JF249rZ2ZUR7yiJnLKxO0w6BjFs1UKbHzE1DLNW373c=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwep3arXncq9piX7mixTzK4zWMQSiMSpZGMe--s5kEWpENwXv3PP7sOh_57BQ0wMmPkjai1858BXRAZIBjqzUFzn0Mf2xmgiTqRGDcQhdBYAJe2UCinYAYP-Eu8ACl1aQJUUig_nITiv-4DU=s1360-w1360-h1020-rw"
+                        ]
+                    }
+                ],
+                activities: [
+                    "伊东站寄存行李",
+                    "大室山缆车登顶，360度全景",
+                    "仙人掌动物园",
+                    "返回伊东站取行李",
+                    "乘坐电车前往横滨",
+                    "横滨购物、晚餐",
+                    "乘坐机场大巴前往羽田"
+                ],
+                hotel: "🏨 维拉喷泉格兰德酒店",
+                hotelAddress: "东京都大田区羽田空港",
+                transport: "电车 + 购物大巴"
+            },
+            {
+                day: 8,
+                date: "4月13日 周一",
+                title: "返程",
+                location: "羽田机场",
+                color: "#ff6b6b",
+                time: "08:55-09:00",
+                coordinates: [
+                    {
+                        lat: 35.54833048371699,
+                        lng: 139.76690175589349,
+                        name: "维拉喷泉格兰德酒店",
+                        desc: "从酒店步行至羽田机场",
+                        address: "东京都大田区羽田空港",
+                        type: "hotel",
+                        images: [
+                            "https://lh3.googleusercontent.com/p/AF1QipPqlFivuPVESiEz0ei90RnUccXNIGjiqmIL9cBC=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwep2YxWpaewwQNdnc4eUL52ke4_9Xw6jsbWYY28Po4SBl9gcdsdfYcJj-8x7IoQBnhqmDqZ83L8S1XGdo_UR6lLJ5Anxe7iZ0SLIV0nwIBzhTupVtvia8rBtQ1mfdh1HO16CjyEE=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAweoJ_-f27BOhkMoDuBTPXOE2Ow4tf6FTzUR_vrlBZomzG6WAhUMFjp4wY1boVSCF1ljeHMHDJAcG_GwLLdmY4a2_mWiu785IqH-5JF249rZ2ZUR7yiJnLKxO0w6BjFs1UKbHzE1DLNW373c=s1360-w1360-h1020-rw",
+                            "https://lh3.googleusercontent.com/gps-cs-s/AHVAwep3arXncq9piX7mixTzK4zWMQSiMSpZGMe--s5kEWpENwXv3PP7sOh_57BQ0wMmPkjai1858BXRAZIBjqzUFzn0Mf2xmgiTqRGDcQhdBYAJe2UCinYAYP-Eu8ACl1aQJUUig_nITiv-4DU=s1360-w1360-h1020-rw"
+                        ]
+                    },
+                    {
+                        lat: 35.54792948281635,
+                        lng: 139.76770186976876,
+                        name: "羽田机场T3",
+                        desc: "8:55航班起飞，建议提前2小时到达",
+                        address: "东京都大田区羽田空港3丁目3-2",
+                        type: "airport",
+                        images: [
+                            "https://svcstrg.cld.navitime.jp/imgfile/02301_1404578_01.jpg",
+                            "https://article-image.travel.navitime.jp/img/NTJnews0032-en/news0032(1).jpg"
+                        ]
+                    }
+                ],
+                activities: ["8:55 航班起飞"],
+                hotel: "",
+                transport: "步行至羽田机场"
+            }
+        ];
+
+        const markers = [];
+        const polylines = [];
+
+        function createIcon(color, dayNumber) {
+            return L.divIcon({
+                className: 'custom-marker',
+                html: `<div class="custom-marker"><div class="marker-inner" style="background: ${color};">${dayNumber}</div></div>`,
+                iconSize: [32, 32],
+                iconAnchor: [16, 16],
+                popupAnchor: [0, -16]
+            });
+        }
+
+        function createHotelIcon() {
+            return L.divIcon({
+                className: 'custom-marker',
+                html: `<div class="marker-hotel">🏨</div>`,
+                iconSize: [28, 28],
+                iconAnchor: [14, 14],
+                popupAnchor: [0, -14]
+            });
+        }
+
+        itineraryData.forEach((day, dayIndex) => {
+            if (day.coordinates.length > 1) {
+                const latlngs = day.coordinates.map(coord => [coord.lat, coord.lng]);
+
+                const polyline = L.polyline(latlngs, {
+                    color: day.color,
+                    weight: 5,
+                    opacity: 0.5
+                }).addTo(map);
+
+                const animatedPolyline = L.polyline(latlngs, {
+                    color: day.color,
+                    weight: 3,
+                    opacity: 0.8,
+                    dashArray: '10, 10'
+                }).addTo(map);
+
+                polylines.push({ polyline, animatedPolyline, dayIndex });
+            }
+
+            day.coordinates.forEach((coord, coordIndex) => {
+                const isFirstOrLast = coordIndex === 0 || coordIndex === day.coordinates.length - 1;
+                const isHotel = coord.type === 'hotel';
+
+                const marker = L.marker([coord.lat, coord.lng], {
+                    icon: isHotel ? createHotelIcon() : createIcon(day.color, day.day)
+                }).addTo(map);
+
+                const popupContent = `
+                    <div class="custom-popup">
+                        <div class="popup-title">${coord.name}</div>
+                        <div class="popup-day">Day ${day.day} · ${day.date}</div>
+                        <div class="popup-desc">${coord.desc}</div>
+                        <div class="popup-coords">📍 ${coord.address}</div>
+                        <div class="popup-coords">🗺️ ${coord.lat.toFixed(6)}, ${coord.lng.toFixed(6)}</div>
+                    </div>
+                `;
+
+                marker.bindPopup(popupContent, {
+                    maxWidth: 250
+                });
+
+                marker.on('click', () => {
+                    showDetail(coord, day);
+                });
+
+                markers.push({ marker, dayIndex });
+            });
+        });
+
+        function showDetail(coord, day) {
+            const panel = document.getElementById('detailPanel');
+            document.getElementById('detailTitle').textContent = coord.name;
+
+            // 根据类型选择图标
+            let typeIcon = '📍';
+            if (coord.type === 'hotel') typeIcon = '🏨';
+            else if (coord.type === 'temple') typeIcon = '⛩️';
+            else if (coord.type === 'lakeside') typeIcon = '🏞️';
+            else if (coord.type === 'mountain') typeIcon = '⛰️';
+            else if (coord.type === 'station') typeIcon = '🚉';
+            else if (coord.type === 'restaurant') typeIcon = '🍽️';
+            else if (coord.type === 'park') typeIcon = '🌸';
+            else if (coord.type === 'observatory') typeIcon = '🏙️';
+            else if (coord.type === 'landmark') typeIcon = '🌟';
+            else if (coord.type === 'zoo') typeIcon = '🦁';
+            else if (coord.type === 'airport') typeIcon = '✈️';
+            else if (coord.type === 'onsen') typeIcon = '♨️';
+            else if (coord.type === 'cape') typeIcon = '🗼';
+            else if (coord.type === 'port') typeIcon = '⚓';
+            else if (coord.type === 'aquarium') typeIcon = '🐠';
+
+            // 生成图片HTML - 支持多张图片
+            let imageHtml = '';
+            if (coord.images && coord.images.length > 0) {
+                const imageItems = coord.images.map((imgUrl, index) => `
+                    <div class="detail-image-item">
+                        <img src="${imgUrl}" alt="${coord.name} - 照片${index + 1}" loading="lazy">
+                        ${coord.images.length > 1 ? `<span class="image-counter">${index + 1}/${coord.images.length}</span>` : ''}
+                    </div>
+                `).join('');
+                imageHtml = `
+                    <div class="detail-images-container">
+                        <div class="detail-images-scroll">
+                            ${imageItems}
+                        </div>
+                    </div>
+                `;
+            } else {
+                imageHtml = `<div class="detail-image-placeholder">${typeIcon}</div>`;
+            }
+
+            document.getElementById('detailInfo').innerHTML = `
+                ${imageHtml}
+                <p><strong>📅 Day ${day.day} · ${day.date}</strong></p>
+                <p>${coord.desc}</p>
+                <p>📍 ${coord.address}</p>
+                <p>🚗 交通方式: ${day.transport}</p>
+            `;
+            panel.classList.add('show');
+        }
+
+        function closeDetail() {
+            document.getElementById('detailPanel').classList.remove('show');
+        }
+
+        const itineraryList = document.getElementById('itinerary-list');
+
+        itineraryData.forEach((day, index) => {
+            const item = document.createElement('div');
+            item.className = 'itinerary-item';
+
+            const locationsHtml = day.coordinates.map((coord, i) => `
+                <div style="margin: 3px 0;">
+                    <span class="location-dot" style="background: ${day.color};"></span>
+                    ${coord.name}${coord.time ? `<span style="color: #667eea; margin-left: 8px; font-size: 0.8em;"> - ${coord.time}</span>` : ''}
+                </div>
+            `).join('');
+
+            const activitiesHtml = day.activities.map(a => `<li class="activity">• ${a}</li>`).join('');
+
+            item.innerHTML = `
+                <span class="day-number">Day ${day.day}</span>
+                <div class="date">${day.date}</div>
+                <div class="title">${day.title}</div>
+                <div class="location-list">${locationsHtml}</div>
+                <ul class="activities">${activitiesHtml}</ul>
+                ${day.hotel ? `<div class="hotel">${day.hotel}</div>` : ''}
+            `;
+
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.itinerary-item').forEach(i => i.classList.remove('active'));
+                item.classList.add('active');
+
+                polylines.forEach(p => {
+                    if (p.dayIndex === index) {
+                        p.polyline.setStyle({ weight: 6, opacity: 0.7 });
+                        p.animatedPolyline.setStyle({ weight: 4, opacity: 1 });
+                        if (p.animatedPolyline._path) {
+                            p.animatedPolyline._path.classList.add('route-animating');
+                        }
+                    } else {
+                        p.polyline.setStyle({ weight: 4, opacity: 0.2 });
+                        p.animatedPolyline.setStyle({ weight: 2, opacity: 0.3 });
+                        if (p.animatedPolyline._path && p.animatedPolyline._path.classList) {
+                            p.animatedPolyline._path.classList.remove('route-animating');
+                        }
+                    }
+                });
+
+                if (day.coordinates.length > 0) {
+                    const bounds = L.latLngBounds(day.coordinates.map(c => [c.lat, c.lng]));
+                    map.fitBounds(bounds, { padding: [50, 50] });
+                }
+
+                if (window.innerWidth <= 1024) {
+                    closeDetail();
+                }
+            });
+
+            itineraryList.appendChild(item);
+        });
+
+        polylines.forEach(p => {
+            if (p.animatedPolyline._path) {
+                p.animatedPolyline._path.classList.add('route-animating');
+            }
+        });
+
+        L.control.scale({
+            imperial: false,
+            position: 'bottomleft'
+        }).addTo(map);
+
+        if (window.innerWidth <= 1024) {
+            L.Control.Fullscreen = L.Control.extend({
+                onAdd: function(map) {
+                    const btn = L.DomUtil.create('button', '');
+                    btn.innerHTML = '📍';
+                    btn.style.cssText = 'width:40px;height:40px;border-radius:50%;background:white;border:none;box-shadow:0 2px 10px rgba(0,0,0,0.2);cursor:pointer;font-size:20px;';
+                    btn.onclick = () => {
+                        map.setView([35.2, 138.9], 8);
+                    };
+                    return btn;
+                }
+            });
+            new L.Control.Fullscreen({ position: 'topright' }).addTo(map);
+        }
+    </script>
+</body>
+</html>
